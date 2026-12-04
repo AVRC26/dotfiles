@@ -139,7 +139,7 @@ color_warn = "{{COLOR_WARN}}"
 [git_branch]
 symbol = ""
 style  = "bg:color_seg2 fg:color_fg"
-format = '[[ $symbol$branch ](bg:color_seg2 fg:color_fg)]($style)'
+format = '[[ $symbol $branch ](bg:color_seg2 fg:color_fg)]($style)'
 
 [git_status]
 style       = "bg:color_seg2 fg:color_fg"
