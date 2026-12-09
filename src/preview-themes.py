@@ -418,6 +418,33 @@ def main() -> None:
 """
 
 
+def _build_diff_gitconfig(gitconfig: Path, git_theme_conf: Path, cols: int) -> str:
+    """Build temporary gitconfig content for delta diff previews.
+
+    Passes ``--config`` explicitly to delta because delta ignores
+    ``GIT_CONFIG_GLOBAL`` and otherwise reads the user's live ``~/.gitconfig``.
+
+    Args:
+        gitconfig: Path where this temporary gitconfig will be written.
+        git_theme_conf: Path to the rendered theme.conf to include.
+        cols: Terminal column width for side-by-side layout.
+
+    Returns:
+        Gitconfig file contents configured to run delta with the preview theme.
+    """
+    return (
+        "[core]\n"
+        f'    pager = delta --config "{gitconfig.as_posix()}"\n'
+        "[delta]\n"
+        "    side-by-side = true\n"
+        "    line-numbers = true\n"
+        "    features = theme-colors\n"
+        f"    width = {cols}\n"
+        "[include]\n"
+        f"    path = {git_theme_conf.as_posix()}\n"
+    )
+
+
 def _show_git_diff(git_theme_conf: Path, tmp: Path) -> None:  # pragma: no cover
     """Create a temp git repo and show a sample Python diff via delta."""
     repo = tmp / "_diff_repo"
@@ -442,15 +469,7 @@ def _show_git_diff(git_theme_conf: Path, tmp: Path) -> None:  # pragma: no cover
         sample.write_text(_DIFF_AFTER, encoding="utf-8")
 
         gitconfig.write_text(
-            "[core]\n"
-            "    pager = delta\n"
-            "[delta]\n"
-            "    side-by-side = true\n"
-            "    line-numbers = true\n"
-            "    features = theme-colors\n"
-            f"    width = {cols}\n"
-            "[include]\n"
-            f"    path = {git_theme_conf}\n",
+            _build_diff_gitconfig(gitconfig, git_theme_conf, cols),
             encoding="utf-8",
         )
 

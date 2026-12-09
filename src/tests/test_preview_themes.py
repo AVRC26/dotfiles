@@ -479,5 +479,22 @@ class TestWriteNvimThemeLua(unittest.TestCase):
         self.assertEqual(content.count("vim.g."), 1)
 
 
+# ── _build_diff_gitconfig ─────────────────────────────────────────────────────
+
+
+class TestBuildDiffGitconfig(unittest.TestCase):
+    """Tests for temporary gitconfig generation in delta diff previews."""
+
+    def test_passes_explicit_config_flag_to_delta(self) -> None:
+        """Verify pager passes --config so delta ignores the user's live ~/.gitconfig."""
+        gitconfig = Path("/tmp/preview/_gitconfig")
+        theme_conf = Path("/tmp/preview/theme.conf")
+        content = pt._build_diff_gitconfig(gitconfig, theme_conf, 120)
+        self.assertIn('pager = delta --config "/tmp/preview/_gitconfig"', content)
+        self.assertIn("features = theme-colors", content)
+        self.assertIn("width = 120", content)
+        self.assertIn("path = /tmp/preview/theme.conf", content)
+
+
 if __name__ == "__main__":
     unittest.main()

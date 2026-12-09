@@ -62,7 +62,7 @@ Delta diff colors are split across two systems. Our palette owns the structural 
 
 | Theme | bat theme used |
 |-------|---------------|
-| catppuccin frappe/latte/macchiato/mocha | `Catppuccin Frappe` / `Catppuccin Latte` / `Catppuccin Macchiato` / `Catppuccin Mocha` |
+| catppuccin frappe/latte/macchiato/mocha | `Catppuccin Frappe` / `Catppuccin Latte` / `Catppuccin Macchiato` / `Catppuccin Mocha` (bat/delta built-ins) |
 | gruvbox dark / light | `gruvbox-dark` / `gruvbox-light` (bat built-ins) |
 | kanagawa wave/dragon/lotus | `kanagawa-wave` / `kanagawa-dragon` / `kanagawa-lotus` |
 | monokai (all flavors) | `Monokai Extended` (bat built-in) |
@@ -70,7 +70,7 @@ Delta diff colors are split across two systems. Our palette owns the structural 
 | bearded (all flavors) | `""` — auto-selects `TwoDark` (dark BG) or `GitHub` (light BG) via luminance check |
 | flexoki dark / light | `flexoki-dark` / `flexoki-light` |
 
-Catppuccin, kanagawa, tokyonight, and flexoki bat themes are **not built into bat/delta** — they require the user to install them separately (e.g. `catppuccin/bat`, `helix-editor/tokyonight`). If the named theme is missing, delta silently falls back to its default (`Monokai Extended`). Built-in themes (gruvbox, Monokai Extended) work out of the box.
+Kanagawa, tokyonight, and flexoki bat themes are **not built into bat/delta** — they require the user to install them separately (e.g. `helix-editor/tokyonight`). If the named theme is missing, delta silently falls back to its default (`Monokai Extended`). Built-in themes (catppuccin, gruvbox, Monokai Extended, TwoDark, GitHub) work out of the box.
 
 ### Options to decide
 

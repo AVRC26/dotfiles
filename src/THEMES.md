@@ -332,10 +332,12 @@ Written as `"#rrggbb"` (quoted) into the gitconfig include file for git's own co
 | `GC_BRANCH` | `{{GC_BRANCH}}` | Branch name; `git log` decorations; delta file headers |
 | `GC_REMOTE` | `{{GC_REMOTE}}` | Remote branch names in `git log` |
 | `GC_TAG` | `{{GC_TAG}}` | Tag decorations in `git log` |
-| `GC_OLD` | `{{GC_OLD}}` | Removed lines in `git diff`; delta minus line numbers |
-| `GC_NEW` | `{{GC_NEW}}` | Added lines in `git diff`; delta plus line numbers |
-| `GC_META` | `{{GC_META}}` | File header lines in `git diff`; delta hunk headers |
-| `GC_FRAG` | `{{GC_FRAG}}` | Hunk markers `@@ … @@`; delta hunk border; line-number gutter |
+| `GC_OLD` | `{{GC_OLD}}` | Delta minus line numbers and blended removed-line background (`{{GC_MINUS_BG}}`) |
+| `GC_NEW` | `{{GC_NEW}}` | Delta plus line numbers and blended added-line background (`{{GC_PLUS_BG}}`) |
+| `GC_META` | `{{GC_META}}` | Delta hunk headers and unchanged line numbers |
+| `GC_FRAG` | `{{GC_FRAG}}` | Delta hunk border and line-number gutter; `git log` stash decorations |
+
+> **Note:** `[color "diff"]` is intentionally omitted from `gitcolors-template`. Setting 24-bit hex colors in `[color "diff"]` causes `git diff` to emit truecolor ANSI codes before piping to `delta`, which disables `delta`'s syntax highlighting and `plus-style`/`minus-style` backgrounds. Keeping git's default 16-color diff output lets `delta` own diff coloring cleanly while preserving `diff.colorMoved = default`.
 
 ### Delta computed placeholders
 

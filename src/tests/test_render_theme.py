@@ -608,6 +608,18 @@ class TestApplyTemplatesDelta(unittest.TestCase):
         # bg=#1e1e2e is dark → should use TwoDark
         self.assertIn("syntax=TwoDark", content)
 
+    def test_gitcolors_template_omits_color_diff_section(self) -> None:
+        """Verify gitcolors-template omits [color "diff"] so delta owns diff colors."""
+        template_path = Path(__file__).resolve().parent.parent / ".config" / "gitcolors-template"
+        active_lines = [
+            line.strip()
+            for line in template_path.read_text(encoding="utf-8").splitlines()
+            if line.strip() and not line.lstrip().startswith("#")
+        ]
+        self.assertNotIn('[color "diff"]', active_lines)
+        self.assertIn('[delta "theme-colors"]', active_lines)
+        self.assertIn('[color "status"]', active_lines)
+
 
 # ── _apply_templates: nvim-only flavor (empty palette) ────────────────────────
 
