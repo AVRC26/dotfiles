@@ -620,6 +620,120 @@ class TestApplyTemplatesDelta(unittest.TestCase):
         self.assertIn('[delta "theme-colors"]', active_lines)
         self.assertIn('[color "status"]', active_lines)
 
+    def test_lazygit_and_yazi_templates_rendered_completely(self) -> None:
+        """Verify real lazygit and yazi templates render with zero leftover placeholders."""
+        cfg_dir = Path(__file__).resolve().parent.parent / ".config"
+        lg_out = os.path.join(self.tmp, "lazygit.yml")
+        yz_out = os.path.join(self.tmp, "yazi.toml")
+        args = self._args()
+        args.lazygit_template = str(cfg_dir / "lazygit" / "config-template.yml")
+        args.lazygit_output = lg_out
+        args.yazi_template = str(cfg_dir / "yazi" / "theme-template.toml")
+        args.yazi_output = yz_out
+
+        data = rt._load_palette(args.palette)
+        t, f, _ = rt._resolve_theme_flavor(data, "testtheme", "dark")
+        rt._apply_templates(t, f, ">", args)
+
+        lg_content = Path(lg_out).read_text(encoding="utf-8")
+        yz_content = Path(yz_out).read_text(encoding="utf-8")
+        self.assertNotIn("{{", lg_content)
+        self.assertNotIn("{{", yz_content)
+        self.assertIn("diffRenderers:", lg_content)
+        self.assertIn("delta --paging=never", lg_content)
+        self.assertIn('border_style  = { fg = "#', yz_content)
+        self.assertIn("[indicator]", yz_content)
+        self.assertIn('url = "*/"', yz_content)
+
+    def test_bat_tmtheme_config_and_stale_cleanup(self) -> None:
+        """Verify bat .tmTheme, config, yazi bat-theme.lua, and stale theme pruning."""
+        import xml.etree.ElementTree as ET
+
+        cfg_dir = Path(__file__).resolve().parent.parent / ".config"
+        bat_cfg_dir = Path(self.tmp) / "bat"
+        stale = bat_cfg_dir / "themes" / "dotfiles-old-stale.tmTheme"
+        stale.parent.mkdir(parents=True, exist_ok=True)
+        stale.write_text("stale", encoding="utf-8")
+
+        yz_out = os.path.join(self.tmp, "yazi", "theme.toml")
+        args = self._args()
+        args.yazi_template = str(cfg_dir / "yazi" / "theme-template.toml")
+        args.yazi_output = yz_out
+        args.bat_template = str(cfg_dir / "bat" / "theme-template.tmTheme")
+        args.bat_config_dir = str(bat_cfg_dir)
+
+        data = rt._load_palette(args.palette)
+        t, f, _ = rt._resolve_theme_flavor(data, "testtheme", "dark")
+        rt._apply_templates(t, f, ">", args)
+
+        expected_name = "dotfiles-testtheme-dark"
+        tmtheme = bat_cfg_dir / "themes" / f"{expected_name}.tmTheme"
+        self.assertTrue(tmtheme.exists())
+        self.assertFalse(stale.exists())
+        tm_content = tmtheme.read_text(encoding="utf-8")
+        self.assertNotIn("{{", tm_content)
+        ET.fromstring(tm_content)  # valid XML
+
+        bat_cfg_text = (bat_cfg_dir / "config").read_text(encoding="utf-8")
+        self.assertIn(f'--theme="{expected_name}"', bat_cfg_text)
+        self.assertIn("--decorations=always", bat_cfg_text)
+        bat_lua = Path(self.tmp) / "yazi" / "bat-theme.lua"
+        self.assertIn(f'return "{expected_name}"', bat_lua.read_text(encoding="utf-8"))
+
+    def test_derive_yazi_starship_all_templates_single_line(self) -> None:
+        """Verify _derive_yazi_starship produces valid 1-line TOML for all 8 templates."""
+        import tomllib
+
+        starship_dir = Path(__file__).resolve().parent.parent / ".config" / "starship"
+        templates = sorted(starship_dir.glob("*.toml"))
+        self.assertEqual(len(templates), 8)
+        for tmpl_path in templates:
+            rendered = tmpl_path.read_text(encoding="utf-8").replace("{{SEP_TRANS}}", ">")
+            derived = rt._derive_yazi_starship(rendered)
+            parsed = tomllib.loads(derived)
+            self.assertFalse(parsed.get("add_newline"), f"{tmpl_path.name} must disable add_newline")
+            fmt = parsed["format"]
+            self.assertNotIn("$line_break", fmt, f"{tmpl_path.name} leaked $line_break")
+            self.assertNotIn("$character", fmt, f"{tmpl_path.name} leaked $character")
+            self.assertNotIn("$memory_usage", fmt, f"{tmpl_path.name} leaked stats row")
+            self.assertNotIn("\n", fmt.strip(), f"{tmpl_path.name} must be single-line")
+            self.assertIn("$directory", fmt, f"{tmpl_path.name} missing $directory")
+            self.assertIn("$git_branch", fmt, f"{tmpl_path.name} missing $git_branch")
+
+    def test_eza_template_rendered_completely(self) -> None:
+        """Verify eza theme-template.yml renders with zero leftover placeholders."""
+        cfg_dir = Path(__file__).resolve().parent.parent / ".config"
+        ez_out = os.path.join(self.tmp, "eza", "theme.yml")
+        args = self._args()
+        args.eza_template = str(cfg_dir / "eza" / "theme-template.yml")
+        args.eza_output = ez_out
+
+        data = rt._load_palette(args.palette)
+        t, f, _ = rt._resolve_theme_flavor(data, "testtheme", "dark")
+        rt._apply_templates(t, f, ">", args)
+
+        content = Path(ez_out).read_text(encoding="utf-8")
+        self.assertNotIn("{{", content)
+        self.assertNotIn('""', content)
+        self.assertIn("colourful: true", content)
+        self.assertIn("git_repo:", content)
+
+    def test_contrast_fg_picks_higher_contrast_candidate(self) -> None:
+        """Verify _contrast_fg picks dark text on bright cyan even on light themes."""
+        # Light theme: light FG (#ddd3b7) vs dark TEXT (#1f2430) on bright cyan (#97e0da)
+        self.assertEqual(rt._contrast_fg("#97e0da", "#ddd3b7", "#1f2430"), "#1f2430")
+        # Dark theme: dark FG (#1e1e2e) vs light TEXT (#cdd6f4) on bright sky (#89dceb)
+        self.assertEqual(rt._contrast_fg("#89dceb", "#1e1e2e", "#cdd6f4"), "#1e1e2e")
+
+    def test_lazygit_and_yazi_skipped_when_omitted(self) -> None:
+        """Verify omitting optional lazygit/yazi args does not error or create files."""
+        args = self._args()
+        data = rt._load_palette(args.palette)
+        t, f, _ = rt._resolve_theme_flavor(data, "testtheme", "dark")
+        rt._apply_templates(t, f, ">", args)
+        self.assertFalse(os.path.exists(os.path.join(self.tmp, "lazygit.yml")))
+        self.assertFalse(os.path.exists(os.path.join(self.tmp, "yazi.toml")))
+
 
 # ── _apply_templates: nvim-only flavor (empty palette) ────────────────────────
 

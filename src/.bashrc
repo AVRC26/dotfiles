@@ -14,8 +14,10 @@ HISTFILESIZE=10000
 # ── Shell options ────────────────────────────────────────
 shopt -s checkwinsize
 
-# ── PATH ─────────────────────────────────────────────────
+# ── PATH & default editor ────────────────────────────────
 export PATH="$HOME/.local/bin:$PATH"
+export EDITOR=nvim
+export VISUAL=nvim
 
 # ── Debian chroot label ──────────────────────────────────
 if [ -z "${debian_chroot:-}" ] && [ -r /etc/debian_chroot ]; then
@@ -40,7 +42,13 @@ fi
 
 # ── General aliases ──────────────────────────────────────
 alias l='ls -l'
-alias ll='ls -lart'
+if command -v eza &>/dev/null; then
+    alias ll='eza -la --icons=auto --git --group-directories-first'
+    alias la='eza -a --icons=auto --git --group-directories-first'
+    alias lt='eza --tree --level=2 --icons=auto --git --group-directories-first'
+else
+    alias ll='ls -lart'
+fi
 alias vi='nvim'
 
 # ── Git aliases ──────────────────────────────────────────
@@ -50,6 +58,7 @@ alias gvd='git d'
 alias ga='git add'
 alias gc='git commit -m'
 alias gk='git checkout'
+alias lg='lazygit'
 
 # ── Tech stack aliases ───────────────────────────────────
 alias k='kubectl'
@@ -115,9 +124,18 @@ set-theme() {
         --dircolors-output   "$HOME/.dircolors" \
         --git-template       "$HOME/.config/gitcolors-template" \
         --git-output         "$HOME/.config/git/theme.conf" \
+        --lazygit-template   "$HOME/.config/lazygit/config-template.yml" \
+        --lazygit-output     "$HOME/.config/lazygit/config.yml" \
+        --yazi-template      "$HOME/.config/yazi/theme-template.toml" \
+        --yazi-output        "$HOME/.config/yazi/theme.toml" \
+        --bat-template       "$HOME/.config/bat/theme-template.tmTheme" \
+        --bat-config-dir     "$HOME/.config/bat" \
+        --eza-template       "$HOME/.config/eza/theme-template.yml" \
+        --eza-output         "$HOME/.config/eza/theme.yml" \
         --nvim               "$HOME/.config/nvim/theme.lua" || return 1
 
     [[ -f "$HOME/.dircolors" ]] && eval "$(dircolors "$HOME/.dircolors")"
+    command -v bat &>/dev/null && bat cache --build >/dev/null 2>&1 || true
     if ! grep -qF 'theme.conf' "$HOME/.gitconfig" 2>/dev/null; then
         git config --global include.path '~/.config/git/theme.conf' 2>/dev/null || true
     fi
@@ -161,6 +179,22 @@ if command -v fzf &>/dev/null; then
     elif [ -f /usr/share/doc/fzf/examples/key-bindings.bash ]; then
         source /usr/share/doc/fzf/examples/key-bindings.bash
     fi
+fi
+
+# ── Yazi shell wrapper (changes cwd when exiting with q) ─────
+if command -v yazi &>/dev/null; then
+    y() {
+        local tmp cwd
+        tmp="$(mktemp -t "yazi-cwd.XXXXXX")"
+        yazi "$@" --cwd-file="$tmp"
+        IFS= read -r -d '' cwd < "$tmp"
+        # Unwrap Yazi virtual search URLs (e.g. search://whatchanged 1//path -> /path)
+        if [[ "$cwd" == search://*//* ]]; then
+            cwd="${cwd#*//*/}"
+        fi
+        [ -n "$cwd" ] && [ "$cwd" != "$PWD" ] && [ -d "$cwd" ] && builtin cd -- "$cwd"
+        rm -f -- "$tmp"
+    }
 fi
 
 # ── Starship prompt ──────────────────────────────────────

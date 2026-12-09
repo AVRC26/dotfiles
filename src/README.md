@@ -12,6 +12,10 @@ This document is the comprehensive reference for everything in `src/`. For the q
 - [Development — linting and tests](#development--linting-and-tests)
 - [Terminal font (Nerd Font)](#terminal-font-nerd-font)
 - [Neovim key bindings](#neovim-key-bindings)
+- [Yazi key bindings](#yazi-key-bindings)
+- [Lazygit key bindings](#lazygit-key-bindings)
+- [git-delta key bindings](#git-delta-key-bindings)
+- [Git tools & plugins](#git-tools--plugins)
 - [Neovim plugins](#neovim-plugins)
 - [Shell extras](#shell-extras)
 - [LSP (optional)](#lsp-optional)
@@ -293,6 +297,130 @@ Leader key is `,`.
 | `Ctrl+N Ctrl+N` | Toggle line numbers |
 | `Ctrl+I Ctrl+I` | Toggle indent guides |
 | `w!!` *(command mode)* | Write with sudo |
+
+---
+
+## Yazi key bindings
+
+Launch with `y` (cd-on-exit shell wrapper) or `yazi`. Press `~` or `F1` inside Yazi for the full interactive help menu.
+
+| Key | Action |
+|-----|--------|
+| `j` / `k` | Move down / up |
+| `h` | Go to parent directory |
+| `l` / `Enter` | Enter directory or open file (`smart-enter.yazi`) |
+| `J` / `K` | Scroll preview pane down / up |
+| `T` | Maximize / restore preview pane (`toggle-pane.yazi`) |
+| `Alt+T` | Hide / show preview pane (`toggle-pane.yazi`) |
+| `f` | Jump to file by starting character (`jump-to-char.yazi`) |
+| `/` / `s` | Find in current dir / search by name (`fd`) |
+| `Space` | Toggle selection on current item |
+| `y` / `x` / `p` | Yank (copy) / cut / paste |
+| `Ctrl+Y` | Copy selected files to system clipboard (`clipboard.yazi`) |
+| `a` / `r` / `d` | Create file or dir (`/` suffix) / rename / delete |
+| `c m` | Interactive `chmod` on selected files (`chmod.yazi`) |
+| `Ctrl+D` | Diff selected file against hovered file (`diff.yazi`) |
+| `g i` | Open Lazygit in current repo (`lazygit.yazi`) |
+| `Alt+G a` / `Alt+G r` | Toggle / refresh `whatchanged.yazi` (`git-delta` side-by-side diffs) |
+| `Alt+G v` | Toggle diff vs. file preview in `whatchanged.yazi` |
+| `Alt+G s` / `Alt+G w` | Show staged / unstaged changes in `whatchanged.yazi` |
+| `t` / `Ctrl+W` | New tab / close tab (`close-and-restore-tab.yazi`) |
+| `Ctrl+Shift+T` / `t r` | Restore last closed tab / restore interactively |
+| `q` / `Q` | Quit and cd into current dir (with `y`) / quit without cd |
+
+> **Preview Git gutter (`bat.yazi`):** Line numbers and Git gutter markers (`+`, `~`, `_`) in the normal file preview reflect **unstaged** working-tree edits (working tree vs. index). To inspect **staged** diffs, use `Alt+G s` (or `Alt+G a` for all changes) via `whatchanged.yazi`.
+
+---
+
+## Lazygit key bindings
+
+Launch with `lg` or `lazygit` (or `g i` from inside Yazi). Press `?` inside Lazygit for context-sensitive help.
+
+| Key | Action |
+|-----|--------|
+| `1`–`5` | Jump to panel (Status, Files, Branches, Commits, Stash) |
+| `h` / `l` or `Tab` | Switch panel left / right |
+| `j` / `k` | Move down / up in list |
+| `Space` | Stage / unstage file (or hunk/line inside patch view) |
+| `a` | Stage / unstage all files |
+| `Enter` | Drill into file hunks (stage individual lines/hunks) |
+| `d` | Discard changes / delete item |
+| `c` | Commit staged changes (`Shift+C` opens `$EDITOR`) |
+| `A` | Amend last commit |
+| `p` / `P` | Pull / Push |
+| `n` / `Space` *(Branches)* | New branch / checkout branch |
+| `s` *(Files)* / `Space` *(Stash)* | Stash changes / apply stash |
+| `/` | Filter / search in current panel |
+| `PgUp` / `PgDn` | Scroll diff preview (`git-delta`) up / down |
+| `q` | Quit |
+
+---
+
+## git-delta key bindings
+
+Active automatically as `core.pager` for `git diff`, `git show`, and `git log -p` (with `navigate = true` enabled).
+
+| Key | Action |
+|-----|--------|
+| `n` / `N` | Jump to next / previous diff hunk or file |
+| `j` / `k` | Scroll down / up one line |
+| `d` / `u` | Scroll down / up half a page |
+| `Space` / `b` | Page down / up |
+| `g` / `G` | Top / bottom of diff |
+| `/<pattern>` | Search forward (`n` / `N` for matches when searching) |
+| `q` | Quit pager |
+
+### eza shell aliases
+
+When `eza` is installed, `ll`, `la`, and `lt` use `eza --icons=auto --git --group-directories-first` with colors rendered to `~/.config/eza/theme.yml` by `set-theme` (`ls` and `l` stay standard `ls`):
+
+| Alias | Action |
+|-------|--------|
+| `ll` | Long listing with hidden files, icons, and git status |
+| `la` | Grid listing with hidden files, icons, and git status |
+| `lt` | 2-level tree view with icons and git status |
+
+---
+
+## Git tools & plugins
+
+Overview of every Git-aware CLI tool and plugin installed across the shell, Yazi, and Neovim.
+
+### Terminal / Shell CLI
+
+| Tool | Trigger | What it does | Theme source |
+|------|---------|--------------|--------------|
+| **`git-delta`** | Automatic on `git diff`, `git show`, `git log -p`, `git add -p` | Side-by-side syntax-highlighted diffs (`n`/`N` jumps hunks) | `~/.config/git/theme.conf` (`[delta "theme-colors"]`) |
+| **`lazygit`** | `lg` or `lazygit` | Interactive Git TUI (stage files/hunks/lines, commit, branch, rebase, stash, push/pull); renders diffs with `git-delta` | `~/.config/lazygit/config.yml` |
+| **`eza`** | `ll`, `la`, `lt` | File and tree listings with a Git status column (`--git`) | `~/.config/eza/theme.yml` |
+| **`bat`** | `bat <file>` | Syntax-highlighted file viewer with line numbers and unstaged Git gutter | `~/.config/bat/themes/dotfiles-<theme>-<flavor>.tmTheme` |
+| **`starship`** | Shell prompt | Shows current branch, commit, and Nerd Font Git status counts | `~/.config/starship.toml` |
+
+### Yazi plugins (Git-related)
+
+| Plugin | Trigger | Scope / What it shows | Notes |
+|--------|---------|-----------------------|-------|
+| **`git.yazi`** | Automatic | Inside a repo: Git status badges next to files and subfolders | Inactive in non-repo parent folders |
+| **`repo-status.yazi`** | Automatic | In a parent workspace directory: branch and Starship-matched status icons next to each child repo folder | Complements `git.yazi`; activates on subdirectories that are `.git` repos |
+| **`bat.yazi`** | Automatic (file preview) | Normal file preview with line numbers and unstaged Git gutter (`+`, `~`, `_`) | Diffs working tree vs. index (clears once staged) |
+| **`whatchanged.yazi`** | `Alt+G a` (all), `Alt+G s` (staged), `Alt+G w` (unstaged), `Alt+G v` (toggle diff/file), `Alt+G r` (refresh) | Dedicated Git-changes view with side-by-side `git-delta` diffs in the preview pane | Shows both staged and unstaged diffs using the active `git-delta` theme |
+| **`lazygit.yazi`** | `g i` | Opens full Lazygit inside Yazi for staging, committing, and branching | Best for performing Git actions |
+| **`diff.yazi`** | `Ctrl+D` | Diffs a selected file against the hovered file and copies the patch | Works on any two files (not Git-specific) |
+
+### Neovim (Git-related)
+
+| Plugin | Trigger | What it does |
+|--------|---------|--------------|
+| **`gitsigns.nvim`** | Automatic | Live Git gutter signs inside open buffers |
+| **`nvim-tree.lua`** | `Ctrl+N` | Git status icons (`✗`, `✓`, `★`, etc.) in the sidebar file tree |
+| **`lualine.nvim`** | Automatic | Current branch and added/modified/removed counts in the statusline |
+
+### When to use which
+
+- **Browsing a workspace folder of multiple repos** → `repo-status.yazi` flags which repos are dirty.
+- **Browsing inside a repo** → `git.yazi` marks changed files; `bat.yazi` shows unstaged gutter markers in preview.
+- **Reviewing staged or unstaged diffs in Yazi** → `Alt+G a` / `Alt+G s` (`whatchanged.yazi` + `git-delta`).
+- **Staging, committing, branching, or rebasing** → `g i` (from Yazi) or `lg` (from terminal) → Lazygit.
 
 ---
 

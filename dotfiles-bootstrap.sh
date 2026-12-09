@@ -159,9 +159,11 @@ _ensure_prereq_optional() {
 _ensure_prereq git
 _ensure_prereq curl
 
-# Required later by init-dotfiles.sh:
-#   unzip → FiraCode Nerd Font extraction (optional — skipped if absent)
+# Required later by init-dotfiles.sh / yazi:
+#   unzip → FiraCode Nerd Font & Yazi archive extraction (optional — skipped if absent)
+#   file  → MIME-type detection for Yazi previews & filetype rules
 _ensure_prereq_optional unzip
+_ensure_prereq_optional file
 
 # ── Determine repo destination ───────────────────────────────────
 GIT_URL="https://github.com/AVRC26/dotfiles.git"

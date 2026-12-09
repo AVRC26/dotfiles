@@ -28,6 +28,8 @@ Current state is a set of workarounds (OSC52 disabled, mouse disabled, manual nu
 - Evaluate and integrate Alacritty as the default terminal: https://github.com/alacritty/alacritty
 - Cross-platform (Linux, macOS, Windows), GPU-accelerated, minimal, configured via YAML/TOML
 - Wire `set-theme` to render an `alacritty.toml` color scheme from the active palette
+- Supports OSC 4/10/11 dynamic ANSI palette (slots 0–15 + fg/bg) over SSH and locally — unlocks full theming for Lazygit's hardcoded ANSI elements (staged `A`/`M`, commit hashes, panel background) and other ANSI-based TUIs (upstream Lazygit tracking: https://github.com/jesseduffield/lazygit/discussions/5128, https://github.com/jesseduffield/lazygit/issues/4560)
+- Also fixes the Yazi / `bat.yazi` / `delta` background limitation: Yazi's `[app] overall` is intentionally kept transparent so `\x1b[0m` resets from `bat.yazi` and `delta` don't create jagged black boxes on non-OSC-11 terminals (e.g. Termius, where the terminal bg stays pinned to Preferences); once on an OSC 11 terminal, `set-theme` can push `BG`/`TEXT` + ANSI 0–15 to match Neovim's `Normal` canvas seamlessly across all TUIs
 
 ## Terminal: Gogh color scheme integration
 - Integrate Gogh terminal color scheme collection: https://github.com/Gogh-Co/Gogh
@@ -85,9 +87,10 @@ Kanagawa, tokyonight, and flexoki bat themes are **not built into bat/delta** �
 If going with option 3 (ansi): scope out the Windows Terminal JSON color scheme template and minttyrc integration first — that unlocks consistent 16-color theming across all tools (delta, fzf, bat, any ANSI-aware CLI) without per-tool theme name maintenance.
 
 ## Tools: yazi, lazygit & btop (install + theme sync)
-- Install `yazi` (https://github.com/sxyazi/yazi), `lazygit` (https://github.com/jesseduffield/lazygit), and `btop` (https://github.com/aristocratos/btop) in `init-dotfiles.sh`
-- Configure `yazi` with VS Code-styled git gutter/status indicators (`git.yazi`)
-- Sync our theme palettes across all three (`yazi` `theme.toml`, `lazygit` `config.yml` `gui.theme`, `btop` `.theme` files) and wire them into `set-theme` / `render-theme.py`
+- [x] Install `yazi` (https://github.com/sxyazi/yazi), `lazygit` (https://github.com/jesseduffield/lazygit), and `bat` in `init-dotfiles.sh` and `setup-windows.ps1`
+- [x] Configure `yazi` with plugins (`bat`, `jump-to-char`, `close-and-restore-tab`, `chmod`, `diff`, `lazygit`, `clipboard`, `full-border`, `detailed`, `git`, `toggle-pane`, `smart-enter`, `starship`, `repo-status`, `whatchanged`) and `lazygit` with `git-delta` (`git.diffRenderers`)
+- [x] Sync theme palettes to `yazi` (`theme.toml`) and `lazygit` (`config.yml` `gui.theme`) via `set-theme` / `render-theme.py`
+- [ ] Install `btop` (https://github.com/aristocratos/btop) and wire `.theme` rendering into `set-theme` / `render-theme.py`
 
 ## Dep reduction: zig + curl fonts + bash theme fallback
 Plan: [src/plans/bash-fallback-zig-fonts.md](plans/bash-fallback-zig-fonts.md)

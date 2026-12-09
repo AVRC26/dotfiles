@@ -26,8 +26,10 @@ import contextlib
 import json
 import logging
 import os
+import re
 import sys
 import tempfile
+import tomllib
 from typing import Any, cast
 
 logger = logging.getLogger("render-theme")
@@ -138,6 +140,34 @@ def _is_dark(hex_color: str) -> bool:
     return (r * 299 + g * 587 + b * 114) // 1000 < 128
 
 
+def _relative_luminance(hex_color: str) -> float:
+    """Compute WCAG 2.1 relative luminance for a #rrggbb color."""
+    channels = (int(hex_color[1:3], 16), int(hex_color[3:5], 16), int(hex_color[5:7], 16))
+    lin = [c / 255.0 / 12.92 if c / 255.0 <= 0.03928 else ((c / 255.0 + 0.055) / 1.055) ** 2.4 for c in channels]
+    return 0.2126 * lin[0] + 0.7152 * lin[1] + 0.0722 * lin[2]
+
+
+def _contrast_fg(bg_hex: str, fg_primary: str, fg_alt: str) -> str:
+    """Pick whichever of fg_primary or fg_alt has higher WCAG contrast over bg_hex.
+
+    Args:
+        bg_hex: Background hex color (e.g. an accent pill background).
+        fg_primary: Preferred foreground hex (typically the theme's FG/BG anchor).
+        fg_alt: Alternate foreground hex (typically the theme's TEXT anchor).
+
+    Returns:
+        The candidate hex with the higher contrast ratio against bg_hex.
+    """
+    if not (_validate_hex(bg_hex) and _validate_hex(fg_primary) and _validate_hex(fg_alt)):
+        return fg_primary or fg_alt
+    l_bg = _relative_luminance(bg_hex)
+    l_a = _relative_luminance(fg_primary)
+    l_b = _relative_luminance(fg_alt)
+    c_a = (max(l_bg, l_a) + 0.05) / (min(l_bg, l_a) + 0.05)
+    c_b = (max(l_bg, l_b) + 0.05) / (min(l_bg, l_b) + 0.05)
+    return fg_primary if c_a >= c_b else fg_alt
+
+
 # ── File I/O ───────────────────────────────────────────────────────────────────
 
 
@@ -154,6 +184,45 @@ def _atomic_write(path: str, content: str) -> None:
         with contextlib.suppress(OSError):
             os.unlink(tmp)
         raise
+
+
+def _derive_yazi_starship(rendered_toml: str) -> str:
+    """Derive a single-line Yazi header starship.toml from a rendered shell starship.toml.
+
+    Extracts Row 2 (main prompt line) from the ``format = \"\"\"...\"\"\"`` block,
+    drops Row 1 (stats) and Row 3 (cursor), trims dangling mid-frame box-drawing
+    connectors (``├╴`` / ``├─``), and forces ``add_newline = false``.
+
+    Args:
+        rendered_toml: Full rendered ``starship.toml`` content.
+
+    Returns:
+        Single-line ``starship.toml`` content suitable for Yazi's 1-line header.
+    """
+    m = re.search(r'(?m)^format\s*=\s*"""(.*?)"""', rendered_toml, flags=re.DOTALL)
+    if not m:
+        return rendered_toml
+
+    parsed_fmt: str = tomllib.loads(rendered_toml).get("format", "")
+    if not parsed_fmt:
+        return rendered_toml
+
+    segs = parsed_fmt.split("$line_break")
+    main_seg = segs[1] if len(segs) > 1 else segs[0]
+    # Take only the first non-empty logical line (strips trailing \n[╰─]...$character in pills.toml)
+    non_empty = [ln.strip() for ln in main_seg.splitlines() if ln.strip()]
+    main_line = non_empty[0] if non_empty else main_seg.strip()
+    # Trim dangling mid-frame connectors that normally join to Row 1's ╭
+    main_line = re.sub(r"^\[├╴\]\([^)]*\)", "", main_line)
+    main_line = main_line.replace("[├─]", "[]", 1)
+
+    escaped = main_line.replace("\\", "\\\\").replace('"""', '\\"\\"\\"')
+    derived = rendered_toml[: m.start()] + f'format = """{escaped}"""' + rendered_toml[m.end() :]
+    if re.search(r"(?m)^add_newline\s*=", derived):
+        derived = re.sub(r"(?m)^add_newline\s*=\s*\w+", "add_newline = false", derived)
+    else:
+        derived = "add_newline = false\n" + derived
+    return derived
 
 
 def _render_template(template_path: str, output_path: str, substitutions: dict[str, str]) -> None:
@@ -268,6 +337,148 @@ def _apply_templates(
         gc_subs["DELTA_SYNTAX_THEME"] = syntax_theme
         _render_template(args.git_template, args.git_output, gc_subs)
 
+    # Shared resolved colors for Lazygit and Yazi templates
+    bg_hex = color(roles.get("BG", ""))
+    fg_hex = color(roles.get("FG", ""))
+    text_hex = color(roles.get("TEXT", "")) or fg_hex
+    ok_hex = color(roles.get("OK", ""))
+    warn_hex = color(roles.get("WARN", ""))
+    err_hex = color(roles.get("ERR", ""))
+    seg_list: list[str] = roles.get("SEG", [])
+    seg0_hex = color(seg_list[0]) if len(seg_list) > 0 else ""
+    seg1_hex = color(seg_list[1]) if len(seg_list) > 1 else ""
+    seg2_hex = color(seg_list[2]) if len(seg_list) > 2 else ""
+    seg3_hex = color(seg_list[3]) if len(seg_list) > 3 else ""
+    seg4_hex = color(seg_list[4]) if len(seg_list) > 4 else ""
+    seg5_hex = color(seg_list[5]) if len(seg_list) > 5 else ""
+    seg6_hex = color(seg_list[6]) if len(seg_list) > 6 else ""
+    gc_branch = color(roles.get("GC_BRANCH", "")) or seg4_hex or ok_hex
+    gc_frag = color(roles.get("GC_FRAG", "")) or seg2_hex or warn_hex
+    gc_old = color(roles.get("GC_OLD", "")) or err_hex
+    dc_dimmed = color(roles.get("DC_DIMMED", "")) or seg6_hex or text_hex
+    surface_hex = _blend_hex(text_hex, bg_hex, 0.10)
+
+    # Lazygit config + theme (optional)
+    lg_tmpl: str | None = getattr(args, "lazygit_template", None)
+    lg_out: str | None = getattr(args, "lazygit_output", None)
+    if lg_tmpl and lg_out and os.path.isfile(lg_tmpl):
+        lg_cherry_bg = seg4_hex or gc_branch
+        lg_subs: dict[str, str] = {
+            "LG_ACTIVE_BORDER": gc_branch,
+            "LG_INACTIVE_BORDER": dc_dimmed,
+            "LG_SEARCH_BORDER": warn_hex,
+            "LG_OPTIONS_TEXT": gc_branch,
+            "LG_SELECTED_BG": _blend_hex(gc_branch, bg_hex, 0.20),
+            "LG_INACTIVE_SELECTED_BG": surface_hex,
+            "LG_CHERRY_BG": lg_cherry_bg,
+            "LG_CHERRY_FG": _contrast_fg(lg_cherry_bg, fg_hex, text_hex),
+            "LG_MARKED_BG": warn_hex,
+            "LG_MARKED_FG": _contrast_fg(warn_hex, fg_hex, text_hex),
+            "LG_UNSTAGED": gc_old,
+            "LG_TEXT": text_hex,
+        }
+        _render_template(lg_tmpl, lg_out, lg_subs)
+
+    # Yazi theme.toml (optional)
+    yz_tmpl: str | None = getattr(args, "yazi_template", None)
+    yz_out: str | None = getattr(args, "yazi_output", None)
+    if yz_tmpl and yz_out and os.path.isfile(yz_tmpl):
+        yz_subs: dict[str, str] = {
+            "YZ_BG": bg_hex,
+            "YZ_FG": fg_hex,
+            "YZ_TEXT": text_hex,
+            "YZ_SURFACE": surface_hex,
+            "YZ_BORDER": dc_dimmed,
+            "YZ_DIMMED": dc_dimmed,
+            "YZ_CWD": gc_branch,
+            "YZ_ACCENT": gc_branch,
+            "YZ_ACCENT2": gc_frag,
+            "YZ_OK": ok_hex,
+            "YZ_WARN": warn_hex,
+            "YZ_ERR": err_hex,
+            "YZ_ON_ACCENT": _contrast_fg(gc_branch, fg_hex, text_hex),
+            "YZ_ON_OK": _contrast_fg(ok_hex, fg_hex, text_hex),
+            "YZ_ON_WARN": _contrast_fg(warn_hex, fg_hex, text_hex),
+            "YZ_ON_ERR": _contrast_fg(err_hex, fg_hex, text_hex),
+            "YZ_DIR": color(roles.get("DC_DIR", "")) or gc_branch,
+            "YZ_SOURCE": color(roles.get("DC_SOURCE", "")) or ok_hex,
+            "YZ_IMAGE": color(roles.get("DC_IMAGE", "")) or err_hex,
+            "YZ_MEDIA": color(roles.get("DC_MEDIA", "")) or gc_frag,
+            "YZ_ARCHIVE": color(roles.get("DC_ARCHIVE", "")) or warn_hex,
+            "YZ_DOC": color(roles.get("DC_DOC", "")) or gc_branch,
+        }
+        _render_template(yz_tmpl, yz_out, yz_subs)
+        # Derive a single-line yazi/starship.toml from the active rendered starship.toml
+        if os.path.isfile(args.starship_output):
+            with open(args.starship_output, encoding="utf-8") as sf:
+                yazi_starship = _derive_yazi_starship(sf.read())
+            yazi_starship_path = os.path.join(
+                os.path.dirname(os.path.abspath(yz_out)), "starship.toml"
+            )
+            _atomic_write(yazi_starship_path, yazi_starship)
+
+    # eza theme.yml (optional)
+    ez_tmpl: str | None = getattr(args, "eza_template", None)
+    ez_out: str | None = getattr(args, "eza_output", None)
+    if ez_tmpl and ez_out and os.path.isfile(ez_tmpl):
+        ez_subs: dict[str, str] = {
+            "EZ_TEXT": text_hex,
+            "EZ_DIMMED": dc_dimmed,
+            "EZ_DIR": color(roles.get("DC_DIR", "")) or gc_branch,
+            "EZ_LINK": color(roles.get("DC_LINK", "")) or gc_frag,
+            "EZ_EXEC": color(roles.get("DC_EXEC", "")) or ok_hex,
+            "EZ_BRANCH": gc_branch,
+            "EZ_FRAG": gc_frag,
+            "EZ_ADDED": color(roles.get("GC_ADDED", "")) or ok_hex,
+            "EZ_CHANGED": color(roles.get("GC_CHANGED", "")) or warn_hex,
+            "EZ_OLD": gc_old,
+            "EZ_OK": ok_hex,
+            "EZ_WARN": warn_hex,
+            "EZ_ERR": err_hex,
+        }
+        _render_template(ez_tmpl, ez_out, ez_subs)
+
+    # Bat custom .tmTheme + config (driven by our own palette roles)
+    bat_tmpl: str | None = getattr(args, "bat_template", None)
+    bat_cfg_dir: str | None = getattr(args, "bat_config_dir", None)
+    if bat_tmpl and bat_cfg_dir and os.path.isfile(bat_tmpl):
+        raw_theme: str = getattr(args, "theme", "theme")
+        raw_flavor: str = getattr(args, "flavor", "") or theme_dict.get("_default_flavor", "default")
+        bat_name = f"dotfiles-{raw_theme}-{raw_flavor}"
+        themes_dir = os.path.join(bat_cfg_dir, "themes")
+        os.makedirs(themes_dir, exist_ok=True)
+        for existing in os.listdir(themes_dir):
+            if existing.startswith("dotfiles-") and existing.endswith(".tmTheme"):
+                with contextlib.suppress(OSError):
+                    os.unlink(os.path.join(themes_dir, existing))
+        bat_subs: dict[str, str] = {
+            "BAT_NAME": bat_name,
+            "BAT_BG": bg_hex,
+            "BAT_TEXT": text_hex,
+            "BAT_SELECTION": _blend_hex(gc_branch, bg_hex, 0.25),
+            "BAT_COMMENT": dc_dimmed,
+            "BAT_KEYWORD": seg0_hex or err_hex,
+            "BAT_STRING": seg3_hex or ok_hex,
+            "BAT_NUMBER": seg1_hex or warn_hex,
+            "BAT_TYPE": seg2_hex or gc_frag,
+            "BAT_FUNC": seg4_hex or gc_branch,
+            "BAT_ACCENT": seg5_hex or warn_hex,
+            "BAT_OK": ok_hex,
+            "BAT_WARN": warn_hex,
+            "BAT_ERR": err_hex,
+        }
+        _render_template(bat_tmpl, os.path.join(themes_dir, f"{bat_name}.tmTheme"), bat_subs)
+        _atomic_write(
+            os.path.join(bat_cfg_dir, "config"),
+            f'# Generated by set-theme — do not edit directly.\n--theme="{bat_name}"\n--decorations=always\n',
+        )
+        if yz_out:
+            bat_lua_path = os.path.join(os.path.dirname(os.path.abspath(yz_out)), "bat-theme.lua")
+            _atomic_write(
+                bat_lua_path,
+                f'-- Generated by set-theme, do not edit directly.\nreturn "{bat_name}"\n',
+            )
+
 
 def _write_nvim_theme(theme_dict: dict[str, Any], flavor: str, nvim_path: str) -> None:
     """Write Neovim theme.lua with the active colorscheme and variant."""
@@ -361,6 +572,30 @@ def _add_render_args(parser: argparse.ArgumentParser) -> None:
     )
     parser.add_argument(
         "--git-output", required=True, metavar="FILE", help="Rendered git/theme.conf output path"
+    )
+    parser.add_argument(
+        "--lazygit-template", default=None, metavar="FILE", help="Lazygit config template path (optional)"
+    )
+    parser.add_argument(
+        "--lazygit-output", default=None, metavar="FILE", help="Rendered lazygit/config.yml output path (optional)"
+    )
+    parser.add_argument(
+        "--yazi-template", default=None, metavar="FILE", help="Yazi theme template path (optional)"
+    )
+    parser.add_argument(
+        "--yazi-output", default=None, metavar="FILE", help="Rendered yazi/theme.toml output path (optional)"
+    )
+    parser.add_argument(
+        "--bat-template", default=None, metavar="FILE", help="Bat .tmTheme template path (optional)"
+    )
+    parser.add_argument(
+        "--bat-config-dir", default=None, metavar="DIR", help="Bat config dir for themes/ and config (optional)"
+    )
+    parser.add_argument(
+        "--eza-template", default=None, metavar="FILE", help="eza theme.yml template path (optional)"
+    )
+    parser.add_argument(
+        "--eza-output", default=None, metavar="FILE", help="Rendered eza/theme.yml output path (optional)"
     )
     parser.add_argument("--nvim", metavar="FILE", help="Write nvim/theme.lua (optional)")
 

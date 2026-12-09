@@ -1,0 +1,40 @@
+#:schema https://yazi-rs.github.io/schemas/keymap.json
+# Yazi keymaps — managed by dotfiles.
+
+[mgr]
+prepend_keymap = [
+    # smart-enter.yazi (enter directory or open file in one key)
+    { on = "l",       run = "plugin smart-enter", desc = "Enter child directory or open file" },
+    { on = "<Enter>", run = "plugin smart-enter", desc = "Enter child directory or open file" },
+
+    # toggle-pane.yazi
+    { on = "T",     run = "plugin toggle-pane max-preview", desc = "Maximize or restore preview pane" },
+    { on = "<A-t>", run = "plugin toggle-pane min-preview", desc = "Show or hide preview pane" },
+
+    # jump-to-char.yazi
+    { on = "f", run = "plugin jump-to-char", desc = "Jump to char" },
+
+    # close-and-restore-tab.yazi
+    { on = "<C-w>",   run = "plugin close-and-restore-tab close",            desc = "Close tab (restorable)" },
+    { on = "<C-S-t>", run = "plugin close-and-restore-tab restore",          desc = "Restore last closed tab" },
+    { on = [ "t", "r" ], run = "plugin close-and-restore-tab restore_interactive", desc = "Restore closed tab (interactive)" },
+
+    # chmod.yazi
+    { on = [ "c", "m" ], run = "plugin chmod", desc = "Chmod selected files" },
+
+    # diff.yazi
+    { on = "<C-d>", run = "plugin diff", desc = "Diff selected file with hovered" },
+
+    # lazygit.yazi
+    { on = [ "g", "i" ], run = "plugin lazygit", desc = "Open lazygit" },
+
+    # whatchanged.yazi (side-by-side git-delta diff preview)
+    { on = [ "<A-g>", "a" ], run = "plugin whatchanged",         desc = "Toggle git changes" },
+    { on = [ "<A-g>", "r" ], run = "plugin whatchanged refresh", desc = "Refresh git changes" },
+    { on = [ "<A-g>", "v" ], run = "plugin whatchanged preview", desc = "Toggle diff / file preview" },
+    { on = [ "<A-g>", "s" ], run = "plugin whatchanged staged",  desc = "Show staged changes" },
+    { on = [ "<A-g>", "w" ], run = "plugin whatchanged unstaged", desc = "Show unstaged changes" },
+
+    # clipboard.yazi
+    { on = "<C-y>", run = "plugin clipboard", desc = "Copy selected files to system clipboard" },
+]

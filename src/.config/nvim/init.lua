@@ -421,62 +421,83 @@ require("lazy").setup({
   },
 
   -- ── Treesitter — syntax highlighting + smart indent ──────
-  -- NOTE: pin to `master` branch.  The new default `main` branch is a
-  -- rewrite with a different API (no setup(), no :TSInstall*, no configs
-  -- module).  Stay on master until the ecosystem catches up.
+  -- Uses `main` branch (Neovim 0.12 native `vim.treesitter.start()` +
+  -- `tree-sitter` CLI for parser compilation).
   {
     "nvim-treesitter/nvim-treesitter",
     lazy = false,
-    branch = "master",
+    branch = "main",
     build = ":TSUpdate",
     config = function()
-      local ok, configs = pcall(require, "nvim-treesitter.configs")
+      local ok, ts = pcall(require, "nvim-treesitter")
       if not ok then return end   -- plugin not yet installed; silent on first launch
-      configs.setup({
-        sync_install = true,   -- compile parsers synchronously (matters on first headless run)
-        compilers = { "zig" }, -- zig is the C compiler; no gcc/cc required
-        -- Parsers for the active stack; add more with :TSInstall <lang>
-        ensure_installed = {
-          -- Languages
-          "python",
-          "javascript",      -- JS + JSX
-          "typescript",      -- TypeScript
-          "tsx",             -- React TSX (Next.js components)
-          "lua",
-          "powershell",
-          "sql",
-          -- Infrastructure / config
-          "hcl",             -- Terraform (.tf / .tfvars)
-          "terraform",
-          "dockerfile",
-          "helm",
-          "yaml",
-          "toml",
-          -- Web
-          "css",
-          "html",
-          "htmldjango",
-          "http",
-          "jinja",
-          "jinja_inline",
-          -- Data / markup
-          "json",
-          "jsonc",
-          "xml",
-          "csv",
-          "markdown",
-          "markdown_inline",
-          -- Tooling
-          "regex",
-          "jq",
-          "mermaid",
-        },
-        highlight = {
-          enable = true,
-          -- Keep vim regex as fallback only for filetypes with no TS parser
-          additional_vim_regex_highlighting = false,
-        },
-        indent = { enable = true },
+      ts.setup({})
+
+      -- Parsers for the active stack; add more with :TSInstall <lang>
+      local languages = {
+        -- Languages
+        "python",
+        "javascript",      -- JS + JSX
+        "typescript",      -- TypeScript
+        "tsx",             -- React TSX (Next.js components)
+        "lua",
+        "powershell",
+        "sql",
+        -- Infrastructure / config
+        "hcl",             -- Terraform (.tf / .tfvars)
+        "terraform",
+        "dockerfile",
+        "helm",
+        "yaml",
+        "toml",
+        -- Web
+        "css",
+        "html",
+        "htmldjango",
+        "http",
+        "jinja",
+        "jinja_inline",
+        -- Data / markup
+        "json",
+        "xml",
+        "csv",
+        "markdown",
+        "markdown_inline",
+        -- Tooling
+        "regex",
+        "jq",
+        "mermaid",
+      }
+
+      -- Install only parsers not already present (requires `tree-sitter` CLI)
+      if vim.fn.executable("tree-sitter") == 1 then
+        local installed = {}
+        for _, lang in ipairs(ts.get_installed and ts.get_installed() or {}) do
+          installed[lang] = true
+        end
+        local missing = {}
+        for _, lang in ipairs(languages) do
+          if not installed[lang] then
+            table.insert(missing, lang)
+          end
+        end
+        if #missing > 0 then
+          local task = ts.install(missing)
+          -- Block during headless install (init-dotfiles.sh) so parsers finish
+          -- compiling before Neovim exits; stay async on interactive launches.
+          if task and task.wait and #vim.api.nvim_list_uis() == 0 then
+            task:wait(300000)
+          end
+        end
+      end
+
+      -- Activate Neovim's native treesitter highlighting and indent on every filetype
+      vim.api.nvim_create_autocmd("FileType", {
+        callback = function(ev)
+          if pcall(vim.treesitter.start, ev.buf) then
+            vim.bo[ev.buf].indentexpr = "v:lua.require'nvim-treesitter'.indentexpr()"
+          end
+        end,
       })
     end,
   },

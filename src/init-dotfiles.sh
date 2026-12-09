@@ -82,10 +82,10 @@ EOF
 # ARCHITECTURE DETECTION
 # ════════════════════════════════════════════════════════════════
 case "$(uname -m)" in
-    x86_64)        ARCH_FZF="amd64"  ARCH_RG="x86_64-unknown-linux-musl"     ARCH_NVIM="x86_64" ARCH_ZIG="x86_64" ;;
-    aarch64|arm64) ARCH_FZF="arm64"  ARCH_RG="aarch64-unknown-linux-gnu"     ARCH_NVIM="arm64"  ARCH_ZIG="aarch64" ;;
-    armv7l)        ARCH_FZF="armv7"  ARCH_RG="arm-unknown-linux-gnueabihf"   ARCH_NVIM=""       ARCH_ZIG="" ;;
-    *)             ARCH_FZF=""       ARCH_RG=""                               ARCH_NVIM=""       ARCH_ZIG="" ;;
+    x86_64)        ARCH_FZF="amd64"  ARCH_RG="x86_64-unknown-linux-musl"     ARCH_NVIM="x86_64" ARCH_ZIG="x86_64"  ARCH_LAZYGIT="x86_64" ARCH_YAZI="x86_64-unknown-linux-gnu"  ARCH_TS="x64"   ;;
+    aarch64|arm64) ARCH_FZF="arm64"  ARCH_RG="aarch64-unknown-linux-gnu"     ARCH_NVIM="arm64"  ARCH_ZIG="aarch64" ARCH_LAZYGIT="arm64"  ARCH_YAZI="aarch64-unknown-linux-gnu" ARCH_TS="arm64" ;;
+    armv7l)        ARCH_FZF="armv7"  ARCH_RG="arm-unknown-linux-gnueabihf"   ARCH_NVIM=""       ARCH_ZIG=""        ARCH_LAZYGIT=""       ARCH_YAZI=""                          ARCH_TS="arm"   ;;
+    *)             ARCH_FZF=""       ARCH_RG=""                               ARCH_NVIM=""       ARCH_ZIG=""        ARCH_LAZYGIT=""       ARCH_YAZI=""                          ARCH_TS=""      ;;
 esac
 
 
@@ -510,6 +510,244 @@ install_delta() {
     rm -rf "$tmp_dir"
 }
 
+install_lazygit() {
+    local dest_bin="$1"
+    _need_curl lazygit || return 0
+    [ -z "$ARCH_LAZYGIT" ] && { log_warn "Unknown arch — skipping lazygit."; return 0; }
+    mkdir -p "$dest_bin"
+
+    if [ "$USER_LOCAL" = true ]; then
+        local _sys_lg
+        _sys_lg=$(command -v lazygit 2>/dev/null || true)
+        if [ -n "$_sys_lg" ] && [ "$(dirname "$_sys_lg")" != "$dest_bin" ]; then
+            local _sv
+            _sv=$("$_sys_lg" --version 2>/dev/null | grep -oP 'version=\K[\d.]+' | head -1 || echo "?")
+            log_ok "lazygit $_sv found in PATH ($_sys_lg) — skipping download"
+            state_write "binaries/lazygit" "$_sv"
+            return 0
+        fi
+    fi
+
+    local latest_tag latest installed
+    latest_tag=$(curl -sS "https://api.github.com/repos/jesseduffield/lazygit/releases/latest" \
+        | grep -oP '"tag_name":\s*"\K[^"]+' | head -1 || echo "")
+    latest="${latest_tag#v}"
+    [ -z "$latest" ] && { log_warn "Could not resolve lazygit version — skipping."; return 0; }
+
+    installed=$("${dest_bin}/lazygit" --version 2>/dev/null | grep -oP 'version=\K[\d.]+' | head -1 || echo "")
+    if [ "$installed" = "$latest" ]; then
+        log_ok "lazygit up-to-date ($installed)"
+        return 0
+    fi
+
+    local tarball="lazygit_${latest}_Linux_${ARCH_LAZYGIT}.tar.gz"
+    local url="https://github.com/jesseduffield/lazygit/releases/download/${latest_tag}/${tarball}"
+    local tmp_dir
+    tmp_dir=$(mktemp -d)
+    curl -sL "$url" -o "$tmp_dir/$tarball" || { log_warn "lazygit download failed — skipping."; rm -rf "$tmp_dir"; return 0; }
+    tar -xz -C "$tmp_dir" -f "$tmp_dir/$tarball" lazygit 2>/dev/null || true
+    if [ -f "$tmp_dir/lazygit" ]; then
+        install -m 0755 "$tmp_dir/lazygit" "${dest_bin}/lazygit"
+        state_write "binaries/lazygit" "$latest"
+        log_ok "lazygit $latest → ${dest_bin}/lazygit"
+    else
+        log_warn "lazygit binary not found in archive — skipping."
+    fi
+    rm -rf "$tmp_dir"
+}
+
+install_yazi() {
+    local dest_bin="$1"
+    _need_curl yazi || return 0
+    [ -z "$ARCH_YAZI" ] && { log_warn "Unknown arch — skipping yazi."; return 0; }
+    if ! command -v unzip &>/dev/null; then
+        log_warn "unzip not found — skipping yazi install."
+        return 0
+    fi
+    mkdir -p "$dest_bin"
+
+    if [ "$USER_LOCAL" = true ]; then
+        local _sys_yazi
+        _sys_yazi=$(command -v yazi 2>/dev/null || true)
+        if [ -n "$_sys_yazi" ] && [ "$(dirname "$_sys_yazi")" != "$dest_bin" ]; then
+            local _sv
+            _sv=$("$_sys_yazi" --version 2>/dev/null | grep -oP '[\d.]+' | head -1 || echo "?")
+            log_ok "yazi $_sv found in PATH ($_sys_yazi) — skipping download"
+            state_write "binaries/yazi" "$_sv"
+            return 0
+        fi
+    fi
+
+    local latest_tag latest installed
+    latest_tag=$(curl -sS "https://api.github.com/repos/sxyazi/yazi/releases/latest" \
+        | grep -oP '"tag_name":\s*"\K[^"]+' | head -1 || echo "")
+    latest="${latest_tag#v}"
+    [ -z "$latest" ] && { log_warn "Could not resolve yazi version — skipping."; return 0; }
+
+    installed=$("${dest_bin}/yazi" --version 2>/dev/null | grep -oP '[\d.]+' | head -1 || echo "")
+    if [ "$installed" = "$latest" ] && [ -x "${dest_bin}/ya" ]; then
+        log_ok "yazi up-to-date ($installed)"
+        return 0
+    fi
+
+    local zipfile="yazi-${ARCH_YAZI}.zip"
+    local url="https://github.com/sxyazi/yazi/releases/download/${latest_tag}/${zipfile}"
+    local tmp_dir
+    tmp_dir=$(mktemp -d)
+    curl -sL "$url" -o "$tmp_dir/$zipfile" || { log_warn "yazi download failed — skipping."; rm -rf "$tmp_dir"; return 0; }
+    unzip -qo "$tmp_dir/$zipfile" -d "$tmp_dir" 2>/dev/null || true
+    local extracted="$tmp_dir/yazi-${ARCH_YAZI}"
+    if [ -f "$extracted/yazi" ] && [ -f "$extracted/ya" ]; then
+        install -m 0755 "$extracted/yazi" "${dest_bin}/yazi"
+        install -m 0755 "$extracted/ya"   "${dest_bin}/ya"
+        state_write "binaries/yazi" "$latest"
+        log_ok "yazi + ya $latest → ${dest_bin}/"
+    else
+        log_warn "yazi/ya binaries not found in archive — skipping."
+    fi
+    rm -rf "$tmp_dir"
+}
+
+install_bat() {
+    local dest_bin="$1"
+    _need_curl bat || return 0
+    [ -z "$ARCH_RG" ] && { log_warn "Unknown arch — skipping bat."; return 0; }
+    mkdir -p "$dest_bin"
+
+    if [ "$USER_LOCAL" = true ]; then
+        local _sys_bat
+        _sys_bat=$(command -v bat 2>/dev/null || true)
+        if [ -n "$_sys_bat" ] && [ "$(dirname "$_sys_bat")" != "$dest_bin" ]; then
+            local _sv
+            _sv=$("$_sys_bat" --version 2>/dev/null | grep -oP '[\d.]+' | head -1 || echo "?")
+            log_ok "bat $_sv found in PATH ($_sys_bat) — skipping download"
+            state_write "binaries/bat" "$_sv"
+            return 0
+        fi
+    fi
+
+    local latest_tag latest installed
+    latest_tag=$(curl -sS "https://api.github.com/repos/sharkdp/bat/releases/latest" \
+        | grep -oP '"tag_name":\s*"\K[^"]+' | head -1 || echo "")
+    latest="${latest_tag#v}"
+    [ -z "$latest" ] && { log_warn "Could not resolve bat version — skipping."; return 0; }
+
+    installed=$("${dest_bin}/bat" --version 2>/dev/null | grep -oP '[\d.]+' | head -1 || echo "")
+    if [ "$installed" = "$latest" ]; then
+        log_ok "bat up-to-date ($installed)"
+        return 0
+    fi
+
+    local tarball="bat-${latest_tag}-${ARCH_RG}.tar.gz"
+    local url="https://github.com/sharkdp/bat/releases/download/${latest_tag}/${tarball}"
+    local tmp_dir
+    tmp_dir=$(mktemp -d)
+    curl -sL "$url" -o "$tmp_dir/$tarball" || { log_warn "bat download failed — skipping."; rm -rf "$tmp_dir"; return 0; }
+    tar -xz -C "$tmp_dir" -f "$tmp_dir/$tarball" --strip-components=1 2>/dev/null || true
+    if [ -f "$tmp_dir/bat" ]; then
+        install -m 0755 "$tmp_dir/bat" "${dest_bin}/bat"
+        state_write "binaries/bat" "$latest"
+        log_ok "bat $latest → ${dest_bin}/bat"
+    else
+        log_warn "bat binary not found in archive — skipping."
+    fi
+    rm -rf "$tmp_dir"
+}
+
+install_eza() {
+    local dest_bin="$1"
+    _need_curl eza || return 0
+    [ -z "$ARCH_YAZI" ] && { log_warn "Unknown arch — skipping eza."; return 0; }
+    mkdir -p "$dest_bin"
+
+    if [ "$USER_LOCAL" = true ]; then
+        local _sys_eza
+        _sys_eza=$(command -v eza 2>/dev/null || true)
+        if [ -n "$_sys_eza" ] && [ "$(dirname "$_sys_eza")" != "$dest_bin" ]; then
+            local _sv
+            _sv=$("$_sys_eza" --version 2>/dev/null | grep -oP 'v\K[\d.]+' | head -1 || echo "?")
+            log_ok "eza $_sv found in PATH ($_sys_eza) — skipping download"
+            state_write "binaries/eza" "$_sv"
+            return 0
+        fi
+    fi
+
+    local latest_tag latest installed
+    latest_tag=$(curl -sS "https://api.github.com/repos/eza-community/eza/releases/latest" \
+        | grep -oP '"tag_name":\s*"\K[^"]+' | head -1 || echo "")
+    latest="${latest_tag#v}"
+    [ -z "$latest" ] && { log_warn "Could not resolve eza version — skipping."; return 0; }
+
+    installed=$("${dest_bin}/eza" --version 2>/dev/null | grep -oP 'v\K[\d.]+' | head -1 || echo "")
+    if [ "$installed" = "$latest" ]; then
+        log_ok "eza up-to-date ($installed)"
+        return 0
+    fi
+
+    local tarball="eza_${ARCH_YAZI}.tar.gz"
+    local url="https://github.com/eza-community/eza/releases/download/${latest_tag}/${tarball}"
+    local tmp_dir
+    tmp_dir=$(mktemp -d)
+    curl -sL "$url" -o "$tmp_dir/$tarball" || { log_warn "eza download failed — skipping."; rm -rf "$tmp_dir"; return 0; }
+    tar -xz -C "$tmp_dir" -f "$tmp_dir/$tarball" 2>/dev/null || true
+    local bin_found
+    bin_found=$(find "$tmp_dir" -maxdepth 2 -type f -name eza | head -1 || true)
+    if [ -n "$bin_found" ] && [ -f "$bin_found" ]; then
+        install -m 0755 "$bin_found" "${dest_bin}/eza"
+        state_write "binaries/eza" "$latest"
+        log_ok "eza $latest → ${dest_bin}/eza"
+    else
+        log_warn "eza binary not found in archive — skipping."
+    fi
+    rm -rf "$tmp_dir"
+}
+
+install_tree_sitter() {
+    local dest_bin="$1"
+    _need_curl tree-sitter || return 0
+    [ -z "$ARCH_TS" ] && { log_warn "Unknown arch — skipping tree-sitter."; return 0; }
+    mkdir -p "$dest_bin"
+
+    if [ "$USER_LOCAL" = true ]; then
+        local _sys_ts
+        _sys_ts=$(command -v tree-sitter 2>/dev/null || true)
+        if [ -n "$_sys_ts" ] && [ "$(dirname "$_sys_ts")" != "$dest_bin" ]; then
+            local _sv
+            _sv=$("$_sys_ts" --version 2>/dev/null | grep -oP '[\d.]+' | head -1 || echo "?")
+            log_ok "tree-sitter $_sv found in PATH ($_sys_ts) — skipping download"
+            state_write "binaries/tree-sitter" "$_sv"
+            return 0
+        fi
+    fi
+
+    local latest_tag latest installed
+    latest_tag=$(curl -sS "https://api.github.com/repos/tree-sitter/tree-sitter/releases/latest" \
+        | grep -oP '"tag_name":\s*"\K[^"]+' | head -1 || echo "")
+    latest="${latest_tag#v}"
+    [ -z "$latest" ] && { log_warn "Could not resolve tree-sitter version — skipping."; return 0; }
+
+    installed=$("${dest_bin}/tree-sitter" --version 2>/dev/null | grep -oP '[\d.]+' | head -1 || echo "")
+    if [ "$installed" = "$latest" ]; then
+        log_ok "tree-sitter up-to-date ($installed)"
+        return 0
+    fi
+
+    local gzfile="tree-sitter-linux-${ARCH_TS}.gz"
+    local url="https://github.com/tree-sitter/tree-sitter/releases/download/${latest_tag}/${gzfile}"
+    local tmp_dir
+    tmp_dir=$(mktemp -d)
+    curl -sL "$url" -o "$tmp_dir/$gzfile" || { log_warn "tree-sitter download failed — skipping."; rm -rf "$tmp_dir"; return 0; }
+    gunzip -f "$tmp_dir/$gzfile" 2>/dev/null || true
+    if [ -f "$tmp_dir/tree-sitter-linux-${ARCH_TS}" ]; then
+        install -m 0755 "$tmp_dir/tree-sitter-linux-${ARCH_TS}" "${dest_bin}/tree-sitter"
+        state_write "binaries/tree-sitter" "$latest"
+        log_ok "tree-sitter $latest → ${dest_bin}/tree-sitter"
+    else
+        log_warn "tree-sitter binary not found after gunzip — skipping."
+    fi
+    rm -rf "$tmp_dir"
+}
+
 # System-package prereqs are managed by dotfiles-bootstrap.sh
 # (which uses apt/dnf/yum/pacman/apk/zypper).  This script only
 # verifies their presence and prints a hint if they're missing.
@@ -739,7 +977,81 @@ apply_dotfiles() {
         _cp_as_target "$src/.config/$_tf" "$HOME_DIR/.config/$_tf"
         _track "$HOME_DIR/.config/$_tf"
     done
-    log_ok "Theme templates + roles.json"
+
+    # Lazygit template
+    _mkdir_as_target "$HOME_DIR/.config/lazygit"
+    _track "$HOME_DIR/.config/lazygit"
+    _cp_as_target "$src/.config/lazygit/config-template.yml" "$HOME_DIR/.config/lazygit/config-template.yml"
+    _track "$HOME_DIR/.config/lazygit/config-template.yml"
+    _track "$HOME_DIR/.config/lazygit/config.yml"
+
+    # Yazi config + theme template
+    _mkdir_as_target "$HOME_DIR/.config/yazi"
+    _track "$HOME_DIR/.config/yazi"
+    for _yf in yazi.toml keymap.toml init.lua theme-template.toml delta-wrapper.sh; do
+        _cp_as_target "$src/.config/yazi/$_yf" "$HOME_DIR/.config/yazi/$_yf"
+        _track "$HOME_DIR/.config/yazi/$_yf"
+    done
+    chmod 0755 "$HOME_DIR/.config/yazi/delta-wrapper.sh" 2>/dev/null || true
+    _track "$HOME_DIR/.config/yazi/theme.toml"
+    _track "$HOME_DIR/.config/yazi/bat-theme.lua"
+    _track "$HOME_DIR/.config/yazi/starship.toml"
+    _track "$HOME_DIR/.config/yazi/plugins"
+    _track "$HOME_DIR/.config/yazi/package.toml"
+
+    # Bat custom .tmTheme template
+    _mkdir_as_target "$HOME_DIR/.config/bat"
+    _track "$HOME_DIR/.config/bat"
+    _cp_as_target "$src/.config/bat/theme-template.tmTheme" "$HOME_DIR/.config/bat/theme-template.tmTheme"
+    _track "$HOME_DIR/.config/bat/theme-template.tmTheme"
+    _track "$HOME_DIR/.config/bat/config"
+    _track "$HOME_DIR/.config/bat/themes"
+
+    # eza theme template
+    _mkdir_as_target "$HOME_DIR/.config/eza"
+    _track "$HOME_DIR/.config/eza"
+    _cp_as_target "$src/.config/eza/theme-template.yml" "$HOME_DIR/.config/eza/theme-template.yml"
+    _track "$HOME_DIR/.config/eza/theme-template.yml"
+    _track "$HOME_DIR/.config/eza/theme.yml"
+    log_ok "Theme templates + roles.json + lazygit/yazi/bat/eza configs"
+
+    # ── Yazi plugins (via ya pkg add) ────────────────────────
+    local ya_bin="${PREFIX_BIN}/ya"
+    if [ ! -x "$ya_bin" ]; then
+        ya_bin=$(command -v ya 2>/dev/null || true)
+    fi
+    if [ -n "$ya_bin" ] && [ -x "$ya_bin" ]; then
+        log_info "Yazi plugins (ya pkg add)..."
+        local _yazi_plugins=(
+            "CColombus/bat:bat"
+            "yazi-rs/plugins:jump-to-char:jump-to-char"
+            "MasouShizuka/close-and-restore-tab:close-and-restore-tab"
+            "yazi-rs/plugins:chmod:chmod"
+            "yazi-rs/plugins:diff:diff"
+            "Lil-Dank/lazygit:lazygit"
+            "XYenon/clipboard:clipboard"
+            "yazi-rs/plugins:full-border:full-border"
+            "drekunia/detailed:detailed"
+            "yazi-rs/plugins:git:git"
+            "yazi-rs/plugins:toggle-pane:toggle-pane"
+            "yazi-rs/plugins:smart-enter:smart-enter"
+            "Rolv-Apneseth/starship:starship"
+            "ThomasVanRiel/repo-status:repo-status"
+            "WhoSowSee/whatchanged:whatchanged"
+        )
+        local _yp_entry _yp_spec _yp_name
+        for _yp_entry in "${_yazi_plugins[@]}"; do
+            _yp_name="${_yp_entry##*:}"
+            _yp_spec="${_yp_entry%:*}"
+            if [ ! -d "$HOME_DIR/.config/yazi/plugins/${_yp_name}.yazi" ]; then
+                run_as_target "HOME='$HOME_DIR' '$ya_bin' pkg add '$_yp_spec'" >/dev/null 2>&1 || \
+                    log_warn "ya pkg add $_yp_spec failed (continuing)"
+            fi
+        done
+        log_ok "Yazi plugins ready"
+    else
+        log_warn "ya not found — skipping Yazi plugin install."
+    fi
 
     # ── minttyrc (mintty terminal — skip for root) ─────────────
     if [ "$ROLE" != "root" ] && [ -f "$src/.minttyrc" ]; then
@@ -884,6 +1196,14 @@ apply_dotfiles() {
             --dircolors-output   "$HOME_DIR/.dircolors"               \
             --git-template       "$HOME_DIR/.config/gitcolors-template" \
             --git-output         "$HOME_DIR/.config/git/theme.conf"   \
+            --lazygit-template   "$HOME_DIR/.config/lazygit/config-template.yml" \
+            --lazygit-output     "$HOME_DIR/.config/lazygit/config.yml" \
+            --yazi-template      "$HOME_DIR/.config/yazi/theme-template.toml" \
+            --yazi-output        "$HOME_DIR/.config/yazi/theme.toml" \
+            --bat-template       "$HOME_DIR/.config/bat/theme-template.tmTheme" \
+            --bat-config-dir     "$HOME_DIR/.config/bat" \
+            --eza-template       "$HOME_DIR/.config/eza/theme-template.yml" \
+            --eza-output         "$HOME_DIR/.config/eza/theme.yml" \
             --nvim               "$HOME_DIR/.config/nvim/theme.lua"
 
         if [ "$ROLE" != "root" ] && [ -n "$USERNAME" ]; then
@@ -892,10 +1212,22 @@ apply_dotfiles() {
                     "$HOME_DIR/.config/dotfiles-starship-template" \
                     "$HOME_DIR/.dircolors"                         \
                     "$HOME_DIR/.config/git/theme.conf"             \
+                    "$HOME_DIR/.config/lazygit/config.yml"         \
+                    "$HOME_DIR/.config/yazi/theme.toml"            \
+                    "$HOME_DIR/.config/yazi/bat-theme.lua"         \
+                    "$HOME_DIR/.config/yazi/starship.toml"         \
+                    "$HOME_DIR/.config/bat/config"                 \
+                    "$HOME_DIR/.config/eza/theme.yml"              \
                     "$HOME_DIR/.config/nvim/theme.lua"; do
                 [ -f "$_f" ] && chown "$USERNAME":"$USERNAME" "$_f" 2>/dev/null || true
             done
+            chown -R "$USERNAME":"$USERNAME" "$HOME_DIR/.config/bat" 2>/dev/null || true
             chown "$USERNAME":"$USERNAME" "$HOME_DIR/.config/git" 2>/dev/null || true
+            chown "$USERNAME":"$USERNAME" "$HOME_DIR/.config/eza" 2>/dev/null || true
+        fi
+
+        if [ -x "${PREFIX_BIN}/bat" ] || command -v bat &>/dev/null; then
+            run_as_target "HOME='$HOME_DIR' PATH='${PREFIX_BIN}:$PATH' bat cache --build" >/dev/null 2>&1 || true
         fi
 
         run_as_target "git config --global include.path ~/.config/git/theme.conf" 2>/dev/null || true
@@ -940,7 +1272,11 @@ remove_user_dotfiles() {
         for _d in \
             "$home_dir/.cache/nvim" \
             "$home_dir/.cache/starship" \
-            "$home_dir/.local/state/nvim"; do
+            "$home_dir/.cache/bat" \
+            "$home_dir/.cache/yazi" \
+            "$home_dir/.local/state/nvim" \
+            "$home_dir/.local/state/yazi" \
+            "$home_dir/.local/state/lazygit"; do
             if [ -e "$_d" ]; then
                 rm -rf "$_d"
                 log_ok "Removed cache: $_d"
@@ -988,7 +1324,7 @@ remove_shared_tools() {
     fi
 
     # Binary symlinks / executables
-    for _b in rg fzf nvim starship delta; do
+    for _b in rg fzf nvim starship delta lazygit yazi ya bat eza tree-sitter; do
         local _bp="${PREFIX_BIN}/$_b"
         if [ -e "$_bp" ] || [ -L "$_bp" ]; then
             rm -f "$_bp"
@@ -1044,7 +1380,8 @@ cmd_bootstrap() {
     state_write "bootstrapped_at" "$(date -u +%Y-%m-%dT%H:%M:%SZ)"
 
     log_section "System prereqs (managed by bootstrap)"
-    check_prereq unzip  "Nerd Font cannot be extracted"
+    check_prereq unzip   "Nerd Font and Yazi archives cannot be extracted"
+    check_prereq file    "Yazi MIME-type detection and previews require 'file'"
     check_prereq python3 "theme rendering will be skipped — install with: sudo apt install python3.12"
 
     log_section "Shared binaries"
@@ -1053,6 +1390,11 @@ cmd_bootstrap() {
     install_neovim   "$NVIM_OPT_PARENT" "$PREFIX_BIN"
     install_starship "$PREFIX_BIN"
     install_delta    "$PREFIX_BIN"
+    install_lazygit  "$PREFIX_BIN"
+    install_yazi     "$PREFIX_BIN"
+    install_bat         "$PREFIX_BIN"
+    install_eza         "$PREFIX_BIN"
+    install_tree_sitter "$PREFIX_BIN"
     install_nerd_font
 
     log_section "Canonical repository"
@@ -1149,7 +1491,8 @@ cmd_install_user_local() {
     state_write "installed_at" "$(date -u +%Y-%m-%dT%H:%M:%SZ)"
 
     log_section "System prereqs (managed by bootstrap)"
-    check_prereq unzip  "Nerd Font cannot be extracted"
+    check_prereq unzip   "Nerd Font and Yazi archives cannot be extracted"
+    check_prereq file    "Yazi MIME-type detection and previews require 'file'"
     check_prereq python3 "theme rendering will be skipped — install with: sudo apt install python3.12"
 
     log_section "User-local binaries"
@@ -1158,6 +1501,11 @@ cmd_install_user_local() {
     install_neovim   "$NVIM_OPT_PARENT" "$PREFIX_BIN"
     install_starship "$PREFIX_BIN"
     install_delta    "$PREFIX_BIN"
+    install_lazygit  "$PREFIX_BIN"
+    install_yazi     "$PREFIX_BIN"
+    install_bat         "$PREFIX_BIN"
+    install_eza         "$PREFIX_BIN"
+    install_tree_sitter "$PREFIX_BIN"
     install_nerd_font
 
     log_section "Repository"
@@ -1240,7 +1588,7 @@ cmd_uninstall_user_local() {
     fi
 
     log_info "Removing user-local binaries..."
-    for _b in rg fzf nvim starship delta; do
+    for _b in rg fzf nvim starship delta lazygit yazi ya bat eza tree-sitter; do
         local _bp="${PREFIX_BIN}/$_b"
         if [ -e "$_bp" ] || [ -L "$_bp" ]; then
             rm -f "$_bp"

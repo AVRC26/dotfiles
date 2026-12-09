@@ -211,6 +211,10 @@ starship.toml  .dircolors  git/theme.conf
 | `~/.config/starship/<active-template>.toml` | `~/.config/starship.toml` | hex `#rrggbb` |
 | `~/.config/dircolors-template` | `~/.dircolors` | 24-bit ANSI `38;2;R;G;B` |
 | `~/.config/gitcolors-template` | `~/.config/git/theme.conf` | quoted hex `"#rrggbb"` |
+| `~/.config/lazygit/config-template.yml` | `~/.config/lazygit/config.yml` | hex `"#rrggbb"` |
+| `~/.config/yazi/theme-template.toml` | `~/.config/yazi/theme.toml` + `~/.config/yazi/starship.toml` | hex `"#rrggbb"` (1-line Starship derived from active template) |
+| `~/.config/bat/theme-template.tmTheme` | `~/.config/bat/themes/dotfiles-<theme>-<flavor>.tmTheme` + `bat/config` + `yazi/bat-theme.lua` | TextMate XML hex `#rrggbb` |
+| `~/.config/eza/theme-template.yml` | `~/.config/eza/theme.yml` | YAML hex `"#rrggbb"` |
 
 The separator glyph (`{{SEP_TRANS}}`, U+E0B0) and prompt character (`{{PROMPT_CHAR}}`, `|` for user / `_` for root) are injected automatically. The active template is read from `~/.config/dotfiles-starship-template`.
 
@@ -240,7 +244,18 @@ repo/
         │   ├── sanmue.toml        ← two-line flat-bg, Power10k-inspired
         │   └── sepan.toml         ← powerline segments, full module coverage
         ├── dircolors-template     ← ls color template
-        ├── gitcolors-template     ← git color template
+        ├── gitcolors-template     ← git / delta color template
+        ├── lazygit/
+        │   └── config-template.yml ← lazygit gui.theme + delta diffRenderers template
+        ├── yazi/
+        │   ├── yazi.toml          ← yazi main config (detailed linemode, git/repo-status fetchers, bat previewer)
+        │   ├── keymap.toml        ← yazi plugin keybindings
+        │   ├── init.lua           ← yazi plugin setup + bat-theme.lua loader
+        │   └── theme-template.toml ← yazi UI + filetype color template
+        ├── bat/
+        │   └── theme-template.tmTheme ← TextMate XML template for bat + bat.yazi
+        ├── eza/
+        │   └── theme-template.yml ← eza file/git/perms theme template
         └── nvim/
             └── init.lua           ← Neovim + all theme plugins
 
@@ -280,6 +295,10 @@ Each role key lives under `"_roles"` in `roles.json`. `render-theme.py` resolves
 | `.dircolors` | `38;2;R;G;B` | `dircolors-template` |
 | `git/theme.conf` | `"#rrggbb"` (quoted) | `gitcolors-template` |
 | `git/theme.conf` (delta section) | computed / bat name | `gitcolors-template` |
+| `lazygit/config.yml` | hex + blended bg | `lazygit/config-template.yml` |
+| `yazi/theme.toml` | hex + blended surface + contrast fg | `yazi/theme-template.toml` |
+| `bat/themes/dotfiles-<theme>-<flavor>.tmTheme` | TextMate XML hex | `bat/theme-template.tmTheme` |
+| `eza/theme.yml` | YAML hex | `eza/theme-template.yml` |
 
 ### Starship prompt roles → `{{COLOR_*}}`
 
@@ -350,6 +369,15 @@ These are **not** stored in `roles.json` — `render-theme.py` derives them auto
 | `{{GC_MINUS_BG}}` | `GC_OLD` blended 15% into `BG` | Removed-line background (normal) |
 | `{{GC_MINUS_EMPH_BG}}` | `GC_OLD` blended 30% into `BG` | Removed-line background (emphasized) |
 | `{{DELTA_SYNTAX_THEME}}` | `_delta.syntax_theme` from `roles.json`; falls back to `TwoDark`/`GitHub` based on `BG` luminance | bat syntax highlighting theme for code text inside hunks |
+
+### Lazygit, Yazi, bat & eza — automatic derivation (no extra `roles.json` keys)
+
+`lazygit`, `yazi`, `bat` (including `bat.yazi` previews), and `eza` require **no extra keys in `roles.json`**. Adding a new theme's standard `BG`/`TEXT`/`FG`/`SEG0`–`SEG6`/`OK`/`WARN`/`ERR`/`DC_*`/`GC_*` roles automatically themes all four on every `set-theme`:
+
+- **Lazygit (`config-template.yml` → `lazygit/config.yml`):** Borders (`GC_BRANCH`/`DC_DIMMED`/`WARN`), blended selection backgrounds (`GC_BRANCH`/`TEXT` over `BG`), unstaged color (`GC_OLD`), contrast-picked chip text (`_contrast_fg`), and `git.diffRenderers` using `delta`.
+- **Yazi (`theme-template.toml` → `yazi/theme.toml` + `yazi/starship.toml`):** `[mgr]`, `[indicator]`, `[tabs]`, `[mode]`, `[status]`, dialogs (`[which]`, `[confirm]`, `[spot]`, `[notify]`, `[pick]`, `[input]`, `[cmp]`, `[tasks]`, `[help]`), and `[filetype]` rules matching `DC_*` dircolors 1:1. Accent pill foregrounds (`YZ_ON_ACCENT`/`OK`/`WARN`/`ERR`) are chosen automatically via WCAG 2.1 `_contrast_fg()` between the theme's own `FG` and `TEXT`. `yazi/starship.toml` is automatically derived from the active Starship template (Row 2 only, `add_newline = false`) for `starship.yazi`.
+- **bat & `bat.yazi` (`theme-template.tmTheme` → `bat/themes/dotfiles-<theme>-<flavor>.tmTheme`):** Generates a custom TextMate `.tmTheme` from `BG`, `TEXT`, `DC_DIMMED`, `SEG0`–`SEG5`, `OK`, `WARN`, `ERR`, prunes stale `dotfiles-*.tmTheme` files, writes `bat/config` (`--theme="dotfiles-<theme>-<flavor>"` + `--decorations=always`) and `yazi/bat-theme.lua`, and rebuilds the cache via `bat cache --build` so `bat.yazi` never serves stale cached previews.
+- **eza (`theme-template.yml` → `eza/theme.yml`):** Maps `filekinds`, `perms`, `size`, `users`, `links`, `git`, and `git_repo` directly from `DC_*`, `GC_*`, `TEXT`, `OK`, `WARN`, `ERR`.
 
 ### Accent-blend export option
 
@@ -886,9 +914,19 @@ cd - && rm -rf /tmp/dc_test
 
 ```bash
 git status                                  # colored added/modified/untracked
-git diff                                    # colored diff with hunk highlighting
+git diff                                    # colored diff with hunk highlighting (delta)
 git log --oneline --graph --decorate -10    # colored branch/tag/remote decorations
 git config --list | grep "^color\."         # all values should be hex, not empty
+```
+
+**Verify lazygit, yazi, bat & eza** — all four update automatically with zero extra theme config:
+
+```bash
+grep "{{" ~/.config/lazygit/config.yml ~/.config/yazi/theme.toml ~/.config/eza/theme.yml ~/.config/bat/themes/dotfiles-*.tmTheme  # expect no output
+cat ~/.config/bat/config ~/.config/yazi/bat-theme.lua   # should show dotfiles-<theme>-<flavor>
+ll                                                      # check themed eza icons + git status
+lg                                                      # check themed borders + delta diffs
+y                                                       # check 1-line Starship header, themed UI, bat.yazi & whatchanged.yazi
 ```
 
 ### 6. Commit

@@ -1,4 +1,4 @@
-# ============================================================
+﻿# ============================================================
 # setup-windows.ps1 - Windows native dotfiles installer
 #
 # Usage:
@@ -115,7 +115,16 @@ if ($Command -eq 'uninstall') {
         "$UserConfigDir\starship",
         "$UserConfigDir\__pycache__",
         "$UserConfigDir\git",
-        "$env:APPDATA\starship"
+        "$UserConfigDir\lazygit",
+        "$UserConfigDir\yazi",
+        "$UserConfigDir\bat",
+        "$UserConfigDir\eza",
+        "$env:APPDATA\starship",
+        "$env:LOCALAPPDATA\lazygit",
+        "$env:APPDATA\yazi\config",
+        "$env:APPDATA\bat",
+        "$env:LOCALAPPDATA\bat",
+        "$env:APPDATA\eza"
     )) {
         if (Test-Path $dir) {
             Remove-Item $dir -Recurse -Force
@@ -154,7 +163,7 @@ if ($Command -eq 'uninstall') {
             Write-Host "  Removed: $nvimBinDir" -ForegroundColor Gray
         }
 
-        foreach ($pkg in @("Starship.Starship", "BurntSushi.ripgrep.MSVC", "junegunn.fzf", "zig.zig", "dandavison.delta")) {
+        foreach ($pkg in @("Starship.Starship", "BurntSushi.ripgrep.MSVC", "junegunn.fzf", "zig.zig", "dandavison.delta", "JesseDuffield.lazygit", "sxyazi.yazi", "sharkdp.bat", "eza-community.eza", "tree-sitter.tree-sitter-cli")) {
             winget uninstall --id $pkg --scope user --silent --force
             if ($LASTEXITCODE -eq 0) {
                 Write-Host "  Uninstalled: $pkg" -ForegroundColor Gray
@@ -207,7 +216,12 @@ $_tools = @(
     @{ Cmd = "rg";       Id = "BurntSushi.ripgrep.MSVC"; Label = "ripgrep"  },
     @{ Cmd = "fzf";      Id = "junegunn.fzf";            Label = "fzf"      },
     @{ Cmd = "zig";      Id = "zig.zig";                  Label = "zig"      },
-    @{ Cmd = "delta";    Id = "dandavison.delta";         Label = "delta"    }
+    @{ Cmd = "delta";    Id = "dandavison.delta";         Label = "delta"    },
+    @{ Cmd = "lazygit";  Id = "JesseDuffield.lazygit";    Label = "lazygit"  },
+    @{ Cmd = "yazi";     Id = "sxyazi.yazi";              Label = "yazi"     },
+    @{ Cmd = "bat";         Id = "sharkdp.bat";                  Label = "bat"         },
+    @{ Cmd = "eza";         Id = "eza-community.eza";            Label = "eza"         },
+    @{ Cmd = "tree-sitter"; Id = "tree-sitter.tree-sitter-cli";  Label = "tree-sitter" }
 )
 
 $_anyInstalled = $false
@@ -330,7 +344,64 @@ foreach ($tf in @(
 )) {
     Copy-Item "$CommonSrc\.config\$tf" "$UserConfigDir\$tf" -Force
 }
-Write-Host "  Theme templates + render-theme.py copied" -ForegroundColor Green
+
+# Lazygit + Yazi templates and static configs
+$LazygitTmplDir = "$UserConfigDir\lazygit"
+$LazygitOutDir  = "$env:LOCALAPPDATA\lazygit"
+New-Item -ItemType Directory -Force -Path $LazygitTmplDir, $LazygitOutDir | Out-Null
+Copy-Item "$CommonSrc\.config\lazygit\config-template.yml" "$LazygitTmplDir\config-template.yml" -Force
+
+$YaziTmplDir = "$UserConfigDir\yazi"
+$YaziOutDir  = "$env:APPDATA\yazi\config"
+New-Item -ItemType Directory -Force -Path $YaziTmplDir, $YaziOutDir | Out-Null
+Copy-Item "$CommonSrc\.config\yazi\theme-template.toml" "$YaziTmplDir\theme-template.toml" -Force
+foreach ($yf in @("yazi.toml", "keymap.toml", "init.lua")) {
+    Copy-Item "$CommonSrc\.config\yazi\$yf" "$YaziOutDir\$yf" -Force
+}
+
+$BatTmplDir = "$UserConfigDir\bat"
+$BatOutDir  = "$env:APPDATA\bat"
+New-Item -ItemType Directory -Force -Path $BatTmplDir, $BatOutDir | Out-Null
+Copy-Item "$CommonSrc\.config\bat\theme-template.tmTheme" "$BatTmplDir\theme-template.tmTheme" -Force
+
+$EzaTmplDir = "$UserConfigDir\eza"
+$EzaOutDir  = "$env:APPDATA\eza"
+New-Item -ItemType Directory -Force -Path $EzaTmplDir, $EzaOutDir | Out-Null
+Copy-Item "$CommonSrc\.config\eza\theme-template.yml" "$EzaTmplDir\theme-template.yml" -Force
+Write-Host "  Theme templates + lazygit/yazi/bat/eza configs copied" -ForegroundColor Green
+
+# Yazi plugins via ya pkg add
+if (Get-Command ya -ErrorAction SilentlyContinue) {
+    Write-Host "Installing Yazi plugins via ya pkg add ..."
+    $yaziPlugins = @(
+        @{ Spec = "CColombus/bat";                         Name = "bat" },
+        @{ Spec = "yazi-rs/plugins:jump-to-char";          Name = "jump-to-char" },
+        @{ Spec = "MasouShizuka/close-and-restore-tab";    Name = "close-and-restore-tab" },
+        @{ Spec = "yazi-rs/plugins:chmod";                 Name = "chmod" },
+        @{ Spec = "yazi-rs/plugins:diff";                  Name = "diff" },
+        @{ Spec = "Lil-Dank/lazygit";                      Name = "lazygit" },
+        @{ Spec = "XYenon/clipboard";                      Name = "clipboard" },
+        @{ Spec = "yazi-rs/plugins:full-border";           Name = "full-border" },
+        @{ Spec = "drekunia/detailed";                     Name = "detailed" },
+        @{ Spec = "yazi-rs/plugins:git";                   Name = "git" },
+        @{ Spec = "yazi-rs/plugins:toggle-pane";           Name = "toggle-pane" },
+        @{ Spec = "yazi-rs/plugins:smart-enter";           Name = "smart-enter" },
+        @{ Spec = "Rolv-Apneseth/starship";                Name = "starship" },
+        @{ Spec = "ThomasVanRiel/repo-status";             Name = "repo-status" },
+        @{ Spec = "WhoSowSee/whatchanged";                 Name = "whatchanged" }
+    )
+    foreach ($p in $yaziPlugins) {
+        if (-not (Test-Path "$YaziOutDir\plugins\$($p.Name).yazi")) {
+            & ya pkg add $p.Spec 2>$null | Out-Null
+            if ($LASTEXITCODE -ne 0) {
+                Write-Warning "  ya pkg add $($p.Spec) failed (continuing)"
+            }
+        }
+    }
+    Write-Host "  Yazi plugins ready" -ForegroundColor Green
+} else {
+    Write-Warning "  ya not found - skipping Yazi plugin install"
+}
 
 # ── Write Set-Theme PowerShell helper ─────────────────────────
 $setThemeScript = @'
@@ -381,12 +452,23 @@ function Set-Theme {
         '--dircolors-output',   "$env:USERPROFILE\.dircolors",
         '--git-template',       "$cfg\gitcolors-template",
         '--git-output',         "$cfg\git\theme.conf",
+        '--lazygit-template',   "$cfg\lazygit\config-template.yml",
+        '--lazygit-output',     "$env:LOCALAPPDATA\lazygit\config.yml",
+        '--yazi-template',      "$cfg\yazi\theme-template.toml",
+        '--yazi-output',        "$env:APPDATA\yazi\config\theme.toml",
+        '--bat-template',       "$cfg\bat\theme-template.tmTheme",
+        '--bat-config-dir',     "$env:APPDATA\bat",
+        '--eza-template',       "$cfg\eza\theme-template.yml",
+        '--eza-output',         "$env:APPDATA\eza\theme.yml",
         '--nvim',               "$env:LOCALAPPDATA\nvim\theme.lua"
     )
     if ($Flavor) { $pyArgs += '--flavor'; $pyArgs += $Flavor }
 
     python @pyArgs
     if ($LASTEXITCODE -eq 0) {
+        if (Get-Command bat -ErrorAction SilentlyContinue) {
+            & bat cache --build 2>$null | Out-Null
+        }
         # Save active template for future Set-Theme calls
         Set-Content $tmplFile $StarshipTemplate -Encoding UTF8 -NoNewline
         Add-Content $tmplFile ""
@@ -418,6 +500,36 @@ function Get-Theme {
     Write-Host "Flavor:   $flavor"   -ForegroundColor Cyan
     Write-Host "Template: $template" -ForegroundColor Cyan
 }
+
+if (Get-Command lazygit -ErrorAction SilentlyContinue) {
+    Set-Alias -Name lg -Value lazygit -Scope Global -ErrorAction SilentlyContinue
+}
+
+if (Get-Command eza -ErrorAction SilentlyContinue) {
+    $env:EZA_CONFIG_DIR = "$env:APPDATA\eza"
+    function ll { eza -la --icons=auto --git --group-directories-first @args }
+    function la { eza -a --icons=auto --git --group-directories-first @args }
+    function lt { eza --tree --level=2 --icons=auto --git --group-directories-first @args }
+}
+
+if (Get-Command yazi -ErrorAction SilentlyContinue) {
+    function y {
+        $tmp = [System.IO.Path]::GetTempFileName()
+        yazi $args --cwd-file="$tmp"
+        $cwd = Get-Content -Path $tmp -Encoding UTF8 -Raw -ErrorAction SilentlyContinue
+        if ($cwd) {
+            $cwd = $cwd.Trim()
+            # Unwrap Yazi virtual search URLs (e.g. search://whatchanged 1//C:\path -> C:\path)
+            if ($cwd -match '^search://[^/]+/(/.+|[A-Za-z]:.+)$') {
+                $cwd = $Matches[1]
+            }
+        }
+        if ($cwd -and $cwd -ne $PWD.Path -and (Test-Path -LiteralPath $cwd -PathType Container)) {
+            Set-Location -LiteralPath $cwd
+        }
+        Remove-Item -Path $tmp -Force -ErrorAction SilentlyContinue
+    }
+}
 '@
 Set-Content "$UserConfigDir\set-theme.ps1" $setThemeScript -Encoding UTF8
 Write-Host "  set-theme.ps1 written" -ForegroundColor Green
@@ -440,8 +552,19 @@ if (Get-Command python -ErrorAction SilentlyContinue) {
         --dircolors-output   "$env:USERPROFILE\.dircolors" `
         --git-template       "$UserConfigDir\gitcolors-template" `
         --git-output         "$gitConfigDir\theme.conf" `
+        --lazygit-template   "$LazygitTmplDir\config-template.yml" `
+        --lazygit-output     "$LazygitOutDir\config.yml" `
+        --yazi-template      "$YaziTmplDir\theme-template.toml" `
+        --yazi-output        "$YaziOutDir\theme.toml" `
+        --bat-template       "$BatTmplDir\theme-template.tmTheme" `
+        --bat-config-dir     "$BatOutDir" `
+        --eza-template       "$EzaTmplDir\theme-template.yml" `
+        --eza-output         "$EzaOutDir\theme.yml" `
         --nvim               "$NvimConfigDir\theme.lua"
     if ($LASTEXITCODE -eq 0) {
+        if (Get-Command bat -ErrorAction SilentlyContinue) {
+            & bat cache --build 2>$null | Out-Null
+        }
         git config --global include.path "$gitConfigDir\theme.conf"
         Write-Host "  Default theme applied (catppuccin/macchiato, template: $SelectedTemplate)" -ForegroundColor Green
     } else {
