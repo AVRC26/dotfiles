@@ -513,7 +513,7 @@ if (Get-Command eza -ErrorAction SilentlyContinue) {
 }
 
 if (Get-Command yazi -ErrorAction SilentlyContinue) {
-    function y {
+    function ly {
         $tmp = [System.IO.Path]::GetTempFileName()
         yazi $args --cwd-file="$tmp"
         $cwd = Get-Content -Path $tmp -Encoding UTF8 -Raw -ErrorAction SilentlyContinue

@@ -679,6 +679,72 @@ class TestApplyTemplatesDelta(unittest.TestCase):
         self.assertIn("--decorations=always", bat_cfg_text)
         bat_lua = Path(self.tmp) / "yazi" / "bat-theme.lua"
         self.assertIn(f'return "{expected_name}"', bat_lua.read_text(encoding="utf-8"))
+        # git-delta also uses the generated .tmTheme for unsupported themes
+        self.assertIn(f"syntax={expected_name}", Path(args.git_output).read_text(encoding="utf-8"))
+
+    def test_bat_and_delta_use_builtin_syntax_theme(self) -> None:
+        """Verify built-in bat/delta themes skip .tmTheme generation and sync bat + delta."""
+        cfg_dir = Path(__file__).resolve().parent.parent / ".config"
+        bat_cfg_dir = Path(self.tmp) / "bat-builtin"
+        stale = bat_cfg_dir / "themes" / "dotfiles-old-stale.tmTheme"
+        stale.parent.mkdir(parents=True, exist_ok=True)
+        stale.write_text("stale", encoding="utf-8")
+
+        yz_out = os.path.join(self.tmp, "yazi-builtin", "theme.toml")
+        args = self._args()
+        args.yazi_template = str(cfg_dir / "yazi" / "theme-template.toml")
+        args.yazi_output = yz_out
+        args.bat_template = str(cfg_dir / "bat" / "theme-template.tmTheme")
+        args.bat_config_dir = str(bat_cfg_dir)
+
+        data = rt._load_palette(args.palette)
+        t, f, _ = rt._resolve_theme_flavor(data, "testtheme", "dark")
+        f = {**f, "_delta": {"syntax_theme": "Catppuccin Mocha"}}
+        rt._apply_templates(t, f, ">", args)
+
+        self.assertFalse(stale.exists())
+        self.assertEqual(list((bat_cfg_dir / "themes").glob("dotfiles-*.tmTheme")), [])
+        self.assertIn('--theme="Catppuccin Mocha"', (bat_cfg_dir / "config").read_text(encoding="utf-8"))
+        bat_lua = Path(self.tmp) / "yazi-builtin" / "bat-theme.lua"
+        self.assertIn('return "Catppuccin Mocha"', bat_lua.read_text(encoding="utf-8"))
+        self.assertIn("syntax=Catppuccin Mocha", Path(args.git_output).read_text(encoding="utf-8"))
+
+    def test_bat_and_delta_fallback_for_unbundled_syntax_theme(self) -> None:
+        """Verify unbundled _delta.syntax_theme names (e.g. tokyonight_night) use generated .tmTheme."""
+        cfg_dir = Path(__file__).resolve().parent.parent / ".config"
+        bat_cfg_dir = Path(self.tmp) / "bat-unbundled"
+        yz_out = os.path.join(self.tmp, "yazi-unbundled", "theme.toml")
+        args = self._args()
+        args.theme = "tokyonight"
+        args.flavor = "night"
+        args.yazi_template = str(cfg_dir / "yazi" / "theme-template.toml")
+        args.yazi_output = yz_out
+        args.bat_template = str(cfg_dir / "bat" / "theme-template.tmTheme")
+        args.bat_config_dir = str(bat_cfg_dir)
+
+        data = rt._load_palette(args.palette)
+        t, f, _ = rt._resolve_theme_flavor(data, "testtheme", "dark")
+        f = {**f, "_delta": {"syntax_theme": "tokyonight_night"}}
+        rt._apply_templates(t, f, ">", args)
+
+        expected = "dotfiles-tokyonight-night"
+        self.assertTrue((bat_cfg_dir / "themes" / f"{expected}.tmTheme").exists())
+        self.assertIn(f'--theme="{expected}"', (bat_cfg_dir / "config").read_text(encoding="utf-8"))
+        self.assertIn(f'return "{expected}"', (Path(self.tmp) / "yazi-unbundled" / "bat-theme.lua").read_text(encoding="utf-8"))
+        self.assertIn(f"syntax={expected}", Path(args.git_output).read_text(encoding="utf-8"))
+
+    def test_resolve_syntax_theme_monokai_light(self) -> None:
+        """Verify Monokai Extended upgrades to Monokai Extended Light on light backgrounds."""
+        name, gen = rt._resolve_syntax_theme(
+            {"_delta": {"syntax_theme": "Monokai Extended"}},
+            {},
+            "#fafafa",
+            "monokai",
+            "light",
+            has_bat_template=True,
+        )
+        self.assertEqual(name, "Monokai Extended Light")
+        self.assertFalse(gen)
 
     def test_derive_yazi_starship_all_templates_single_line(self) -> None:
         """Verify _derive_yazi_starship produces valid 1-line TOML for all 8 templates."""

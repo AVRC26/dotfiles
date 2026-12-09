@@ -43,6 +43,12 @@ Every file deployed by the installer is recorded so uninstall is deterministic.
     nvim            ← installed version
     nvim_pkg        ← e.g. "nvim-linux-x86_64"
     starship        ← installed version
+    delta           ← installed version
+    lazygit         ← installed version
+    yazi            ← installed version
+    bat             ← installed version
+    eza             ← installed version
+    tree-sitter     ← installed version
   users/
     root/
       installed_at
@@ -302,7 +308,7 @@ Leader key is `,`.
 
 ## Yazi key bindings
 
-Launch with `y` (cd-on-exit shell wrapper) or `yazi`. Press `~` or `F1` inside Yazi for the full interactive help menu.
+Launch with `ly` (cd-on-exit shell wrapper) or `yazi`. Press `~` or `F1` inside Yazi for the full interactive help menu.
 
 | Key | Action |
 |-----|--------|
@@ -326,7 +332,7 @@ Launch with `y` (cd-on-exit shell wrapper) or `yazi`. Press `~` or `F1` inside Y
 | `Alt+G s` / `Alt+G w` | Show staged / unstaged changes in `whatchanged.yazi` |
 | `t` / `Ctrl+W` | New tab / close tab (`close-and-restore-tab.yazi`) |
 | `Ctrl+Shift+T` / `t r` | Restore last closed tab / restore interactively |
-| `q` / `Q` | Quit and cd into current dir (with `y`) / quit without cd |
+| `q` / `Q` | Quit and cd into current dir (with `ly`) / quit without cd |
 
 > **Preview Git gutter (`bat.yazi`):** Line numbers and Git gutter markers (`+`, `~`, `_`) in the normal file preview reflect **unstaged** working-tree edits (working tree vs. index). To inspect **staged** diffs, use `Alt+G s` (or `Alt+G a` for all changes) via `whatchanged.yazi`.
 
@@ -393,7 +399,7 @@ Overview of every Git-aware CLI tool and plugin installed across the shell, Yazi
 | **`git-delta`** | Automatic on `git diff`, `git show`, `git log -p`, `git add -p` | Side-by-side syntax-highlighted diffs (`n`/`N` jumps hunks) | `~/.config/git/theme.conf` (`[delta "theme-colors"]`) |
 | **`lazygit`** | `lg` or `lazygit` | Interactive Git TUI (stage files/hunks/lines, commit, branch, rebase, stash, push/pull); renders diffs with `git-delta` | `~/.config/lazygit/config.yml` |
 | **`eza`** | `ll`, `la`, `lt` | File and tree listings with a Git status column (`--git`) | `~/.config/eza/theme.yml` |
-| **`bat`** | `bat <file>` | Syntax-highlighted file viewer with line numbers and unstaged Git gutter | `~/.config/bat/themes/dotfiles-<theme>-<flavor>.tmTheme` |
+| **`bat`** | `bat <file>` | Syntax-highlighted file viewer with line numbers and unstaged Git gutter (built-in `bat` theme when available, generated `.tmTheme` otherwise) | `~/.config/bat/config` |
 | **`starship`** | Shell prompt | Shows current branch, commit, and Nerd Font Git status counts | `~/.config/starship.toml` |
 
 ### Yazi plugins (Git-related)
@@ -476,7 +482,7 @@ All theme plugins load on startup (`lazy = false`); only the active theme fires 
 
 **[nvim-treesitter/nvim-treesitter](https://github.com/nvim-treesitter/nvim-treesitter)** — accurate syntax highlighting.
 
-Parsers installed automatically: `python`, `hcl`, `javascript`, `typescript`, `tsx`, `css`, `json`, `jsonc`, `bash`, `lua`, `markdown`.
+Parsers installed automatically: `python`, `hcl`, `javascript`, `typescript`, `tsx`, `css`, `json`, `lua`, `markdown`, and more (see `languages` in `src/.config/nvim/init.lua`).
 
 Add a parser: `:TSInstall <lang>`. List all: `:TSInstallInfo`.
 

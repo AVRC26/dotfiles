@@ -268,6 +268,74 @@ def _merge_roles(
     return {**theme_roles, **(flavor_roles or {})}
 
 
+_BAT_BUILTIN_THEMES: frozenset[str] = frozenset({
+    "1337",
+    "Catppuccin Frappe",
+    "Catppuccin Latte",
+    "Catppuccin Macchiato",
+    "Catppuccin Mocha",
+    "Coldark-Cold",
+    "Coldark-Dark",
+    "DarkNeon",
+    "Dracula",
+    "GitHub",
+    "Monokai Extended",
+    "Monokai Extended Bright",
+    "Monokai Extended Light",
+    "Monokai Extended Origin",
+    "Nord",
+    "OneHalfDark",
+    "OneHalfLight",
+    "Solarized (dark)",
+    "Solarized (light)",
+    "Sublime Snazzy",
+    "TwoDark",
+    "ansi",
+    "base16",
+    "base16-256",
+    "gruvbox-dark",
+    "gruvbox-light",
+    "zenburn",
+})
+
+
+def _resolve_syntax_theme(
+    theme_dict: dict[str, Any],
+    flavor_dict: dict[str, Any],
+    bg_hex: str,
+    raw_theme: str,
+    raw_flavor: str,
+    has_bat_template: bool,
+) -> tuple[str, bool]:
+    """Resolve the bat/delta syntax theme name and whether to generate a .tmTheme.
+
+    Uses the official built-in bat/delta theme when ``_delta.syntax_theme`` is
+    bundled (Catppuccin, Gruvbox, Monokai, etc.); otherwise falls back to our
+    palette-generated ``dotfiles-<theme>-<flavor>.tmTheme`` when bat templating
+    is enabled, or ``TwoDark``/``GitHub`` when rendering gitconfig standalone.
+
+    Args:
+        theme_dict: Theme-level palette dictionary.
+        flavor_dict: Active flavor palette dictionary.
+        bg_hex: Resolved background hex color.
+        raw_theme: Theme name string.
+        raw_flavor: Flavor name string.
+        has_bat_template: Whether bat template and config dir are available.
+
+    Returns:
+        Tuple of ``(syntax_theme_name, generate_tmtheme)``.
+    """
+    delta: dict[str, Any] = flavor_dict.get("_delta") or theme_dict.get("_delta") or {}
+    syntax_theme: str = delta.get("syntax_theme", "")
+    if syntax_theme == "Monokai Extended" and bg_hex and not _is_dark(bg_hex):
+        syntax_theme = "Monokai Extended Light"
+    if syntax_theme in _BAT_BUILTIN_THEMES:
+        return syntax_theme, False
+    if has_bat_template:
+        return f"dotfiles-{raw_theme}-{raw_flavor}", True
+    return ("TwoDark" if _is_dark(bg_hex) else "GitHub"), False
+
+
 def _apply_templates(
     theme_dict: dict[str, Any],
     flavor_dict: dict[str, Any],
@@ -320,25 +388,30 @@ def _apply_templates(
     if dc_subs:
         _render_template(args.dircolors_template, args.dircolors_output, dc_subs)
 
+    # Resolve bat/delta syntax theme once so git-delta and bat (Yazi) stay in sync
+    bg_hex = color(roles.get("BG", ""))
+    bat_tmpl: str | None = getattr(args, "bat_template", None)
+    bat_cfg_dir: str | None = getattr(args, "bat_config_dir", None)
+    has_bat_template: bool = bool(bat_tmpl and bat_cfg_dir and os.path.isfile(bat_tmpl))
+    raw_theme: str = getattr(args, "theme", "theme")
+    raw_flavor: str = getattr(args, "flavor", "") or theme_dict.get("_default_flavor", "default")
+    syntax_theme, generate_tmtheme = _resolve_syntax_theme(
+        theme_dict, flavor_dict, bg_hex, raw_theme, raw_flavor, has_bat_template
+    )
+
     # Git diff colors: raw hex
     gc_subs: dict[str, str] = {k: color(v) for k, v in roles.items() if k.startswith("GC_")}
     if gc_subs:
-        bg_hex = color(roles.get("BG", ""))
         new_hex = gc_subs.get("GC_NEW", "")
         old_hex = gc_subs.get("GC_OLD", "")
         gc_subs["GC_PLUS_BG"] = _blend_hex(new_hex, bg_hex, 0.15)
         gc_subs["GC_MINUS_BG"] = _blend_hex(old_hex, bg_hex, 0.15)
         gc_subs["GC_PLUS_EMPH_BG"] = _blend_hex(new_hex, bg_hex, 0.30)
         gc_subs["GC_MINUS_EMPH_BG"] = _blend_hex(old_hex, bg_hex, 0.30)
-        delta: dict[str, Any] = flavor_dict.get("_delta") or theme_dict.get("_delta") or {}
-        syntax_theme: str = delta.get("syntax_theme", "")
-        if not syntax_theme:
-            syntax_theme = "TwoDark" if _is_dark(bg_hex) else "GitHub"
         gc_subs["DELTA_SYNTAX_THEME"] = syntax_theme
         _render_template(args.git_template, args.git_output, gc_subs)
 
     # Shared resolved colors for Lazygit and Yazi templates
-    bg_hex = color(roles.get("BG", ""))
     fg_hex = color(roles.get("FG", ""))
     text_hex = color(roles.get("TEXT", "")) or fg_hex
     ok_hex = color(roles.get("OK", ""))
@@ -401,6 +474,8 @@ def _apply_templates(
             "YZ_ON_WARN": _contrast_fg(warn_hex, fg_hex, text_hex),
             "YZ_ON_ERR": _contrast_fg(err_hex, fg_hex, text_hex),
             "YZ_DIR": color(roles.get("DC_DIR", "")) or gc_branch,
+            "YZ_LINK": color(roles.get("DC_LINK", "")) or gc_frag,
+            "YZ_EXEC": color(roles.get("DC_EXEC", "")) or ok_hex,
             "YZ_SOURCE": color(roles.get("DC_SOURCE", "")) or ok_hex,
             "YZ_IMAGE": color(roles.get("DC_IMAGE", "")) or err_hex,
             "YZ_MEDIA": color(roles.get("DC_MEDIA", "")) or gc_frag,
@@ -438,45 +513,43 @@ def _apply_templates(
         }
         _render_template(ez_tmpl, ez_out, ez_subs)
 
-    # Bat custom .tmTheme + config (driven by our own palette roles)
-    bat_tmpl: str | None = getattr(args, "bat_template", None)
-    bat_cfg_dir: str | None = getattr(args, "bat_config_dir", None)
-    if bat_tmpl and bat_cfg_dir and os.path.isfile(bat_tmpl):
-        raw_theme: str = getattr(args, "theme", "theme")
-        raw_flavor: str = getattr(args, "flavor", "") or theme_dict.get("_default_flavor", "default")
-        bat_name = f"dotfiles-{raw_theme}-{raw_flavor}"
+    # Bat config + optional generated .tmTheme (built-in themes used directly when available)
+    if has_bat_template and bat_tmpl and bat_cfg_dir:
         themes_dir = os.path.join(bat_cfg_dir, "themes")
         os.makedirs(themes_dir, exist_ok=True)
         for existing in os.listdir(themes_dir):
             if existing.startswith("dotfiles-") and existing.endswith(".tmTheme"):
                 with contextlib.suppress(OSError):
                     os.unlink(os.path.join(themes_dir, existing))
-        bat_subs: dict[str, str] = {
-            "BAT_NAME": bat_name,
-            "BAT_BG": bg_hex,
-            "BAT_TEXT": text_hex,
-            "BAT_SELECTION": _blend_hex(gc_branch, bg_hex, 0.25),
-            "BAT_COMMENT": dc_dimmed,
-            "BAT_KEYWORD": seg0_hex or err_hex,
-            "BAT_STRING": seg3_hex or ok_hex,
-            "BAT_NUMBER": seg1_hex or warn_hex,
-            "BAT_TYPE": seg2_hex or gc_frag,
-            "BAT_FUNC": seg4_hex or gc_branch,
-            "BAT_ACCENT": seg5_hex or warn_hex,
-            "BAT_OK": ok_hex,
-            "BAT_WARN": warn_hex,
-            "BAT_ERR": err_hex,
-        }
-        _render_template(bat_tmpl, os.path.join(themes_dir, f"{bat_name}.tmTheme"), bat_subs)
+        if generate_tmtheme:
+            bat_subs: dict[str, str] = {
+                "BAT_NAME": syntax_theme,
+                "BAT_BG": bg_hex,
+                "BAT_TEXT": text_hex,
+                "BAT_SELECTION": _blend_hex(gc_branch, bg_hex, 0.25),
+                "BAT_COMMENT": dc_dimmed,
+                "BAT_KEYWORD": seg2_hex or gc_frag,
+                "BAT_STRING": seg3_hex or ok_hex,
+                "BAT_NUMBER": seg1_hex or warn_hex,
+                "BAT_TYPE": seg5_hex or warn_hex,
+                "BAT_FUNC": seg4_hex or gc_branch,
+                "BAT_ACCENT": seg0_hex or err_hex,
+                "BAT_OK": ok_hex,
+                "BAT_WARN": warn_hex,
+                "BAT_ERR": err_hex,
+            }
+            _render_template(
+                bat_tmpl, os.path.join(themes_dir, f"{syntax_theme}.tmTheme"), bat_subs
+            )
         _atomic_write(
             os.path.join(bat_cfg_dir, "config"),
-            f'# Generated by set-theme — do not edit directly.\n--theme="{bat_name}"\n--decorations=always\n',
+            f'# Generated by set-theme — do not edit directly.\n--theme="{syntax_theme}"\n--decorations=always\n',
         )
         if yz_out:
             bat_lua_path = os.path.join(os.path.dirname(os.path.abspath(yz_out)), "bat-theme.lua")
             _atomic_write(
                 bat_lua_path,
-                f'-- Generated by set-theme, do not edit directly.\nreturn "{bat_name}"\n',
+                f'-- Generated by set-theme, do not edit directly.\nreturn "{syntax_theme}"\n',
             )
 
 

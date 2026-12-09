@@ -109,6 +109,11 @@ hovered = { fg = "{{YZ_ON_ACCENT}}", bg = "{{YZ_ACCENT}}", bold = true }
 
 [filetype]
 rules = [
+    # Symlinks & broken links
+    { is = "orphan", url = "*", fg = "{{YZ_ERR}}", bold = true },
+    { is = "link",   url = "*", fg = "{{YZ_LINK}}" },
+    # Executables
+    { is = "exec",   url = "*", fg = "{{YZ_EXEC}}", bold = true },
     # Images
     { mime = "image/*", fg = "{{YZ_IMAGE}}" },
     # Media
@@ -117,9 +122,9 @@ rules = [
     { mime = "application/{zip,rar,7z*,tar,gzip,xz,zstd,bzip*,lzma,compress,archive,cpio,arj,xar,ms-cab*}", fg = "{{YZ_ARCHIVE}}" },
     # Documents
     { mime = "application/{pdf,doc,rtf,vnd.oasis.opendocument.*}", fg = "{{YZ_DOC}}" },
-    # Code / text
-    { mime = "text/*", fg = "{{YZ_SOURCE}}" },
-    # Fallback
-    { url = "*", fg = "{{YZ_TEXT}}" },
+    # Dimmed build artifacts / logs
+    { url = "*.{log,pyc,pyo,swp,tmp,bak}", fg = "{{YZ_DIMMED}}" },
+    # Directories & regular files
     { url = "*/", fg = "{{YZ_DIR}}", bold = true },
+    { url = "*",  fg = "{{YZ_TEXT}}" },
 ]

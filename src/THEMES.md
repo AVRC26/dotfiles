@@ -22,7 +22,7 @@ Everything about how themes work, how to switch them, how to add new ones, and h
 
 ## Quick usage — set-theme
 
-Switches Neovim colorscheme, Starship prompt, `ls` colors, and `git diff`/`git status` colors in one command. Takes effect immediately in the current shell.
+Switches Neovim, Starship, `ls` dircolors, `git`/`delta`, Lazygit, Yazi, `bat`, and `eza` colors in one command. Takes effect immediately in the current shell.
 
 All arguments are **named**. The positional form still works for backwards compat but named is preferred.
 
@@ -248,9 +248,10 @@ repo/
         ├── lazygit/
         │   └── config-template.yml ← lazygit gui.theme + delta diffRenderers template
         ├── yazi/
-        │   ├── yazi.toml          ← yazi main config (detailed linemode, git/repo-status fetchers, bat previewer)
+        │   ├── yazi.toml          ← yazi main config (`mtime` linemode, `1:3:4` ratio, git/repo-status fetchers, whatchanged/bat previewers)
         │   ├── keymap.toml        ← yazi plugin keybindings
-        │   ├── init.lua           ← yazi plugin setup + bat-theme.lua loader
+        │   ├── init.lua           ← yazi plugin setup + bat-theme.lua & starship.toml loader
+        │   ├── delta-wrapper.sh   ← strips --no-gitconfig for whatchanged.yazi so delta uses active theme
         │   └── theme-template.toml ← yazi UI + filetype color template
         ├── bat/
         │   └── theme-template.tmTheme ← TextMate XML template for bat + bat.yazi
@@ -277,6 +278,23 @@ deployed to ~/.config/
 ├── starship.toml                  ← rendered by set-theme
 ├── git/
 │   └── theme.conf                 ← rendered by set-theme, loaded via [include]
+├── lazygit/
+│   ├── config-template.yml        ← copied from repo at install
+│   └── config.yml                 ← rendered by set-theme
+├── yazi/
+│   ├── yazi.toml / keymap.toml / init.lua / delta-wrapper.sh
+│   ├── theme-template.toml        ← copied from repo at install
+│   ├── theme.toml                 ← rendered by set-theme
+│   ├── starship.toml              ← derived 1-line Starship header for starship.yazi
+│   ├── bat-theme.lua              ← active bat theme name for bat.yazi
+│   └── plugins/                   ← installed via ya pkg add
+├── bat/
+│   ├── theme-template.tmTheme     ← copied from repo at install
+│   ├── config                     ← rendered by set-theme (--theme + --decorations=always)
+│   └── themes/dotfiles-*.tmTheme  ← rendered by set-theme + compiled via bat cache --build
+├── eza/
+│   ├── theme-template.yml         ← copied from repo at install
+│   └── theme.yml                  ← rendered by set-theme
 └── nvim/
     └── theme.lua                  ← written by set-theme, read by init.lua
 
@@ -368,7 +386,7 @@ These are **not** stored in `roles.json` — `render-theme.py` derives them auto
 | `{{GC_PLUS_EMPH_BG}}` | `GC_NEW` blended 30% into `BG` | Added-line background (emphasized) |
 | `{{GC_MINUS_BG}}` | `GC_OLD` blended 15% into `BG` | Removed-line background (normal) |
 | `{{GC_MINUS_EMPH_BG}}` | `GC_OLD` blended 30% into `BG` | Removed-line background (emphasized) |
-| `{{DELTA_SYNTAX_THEME}}` | `_delta.syntax_theme` from `roles.json`; falls back to `TwoDark`/`GitHub` based on `BG` luminance | bat syntax highlighting theme for code text inside hunks |
+| `{{DELTA_SYNTAX_THEME}}` | Official built-in `bat`/`delta` theme when `_delta.syntax_theme` is bundled (`Catppuccin *`, `gruvbox-*`, `Monokai Extended` / `Monokai Extended Light`); otherwise our generated `dotfiles-<theme>-<flavor>` `.tmTheme` (or `TwoDark`/`GitHub` in standalone git-only renders) | bat/delta syntax highlighting theme for code text inside hunks |
 
 ### Lazygit, Yazi, bat & eza — automatic derivation (no extra `roles.json` keys)
 
@@ -376,7 +394,7 @@ These are **not** stored in `roles.json` — `render-theme.py` derives them auto
 
 - **Lazygit (`config-template.yml` → `lazygit/config.yml`):** Borders (`GC_BRANCH`/`DC_DIMMED`/`WARN`), blended selection backgrounds (`GC_BRANCH`/`TEXT` over `BG`), unstaged color (`GC_OLD`), contrast-picked chip text (`_contrast_fg`), and `git.diffRenderers` using `delta`.
 - **Yazi (`theme-template.toml` → `yazi/theme.toml` + `yazi/starship.toml`):** `[mgr]`, `[indicator]`, `[tabs]`, `[mode]`, `[status]`, dialogs (`[which]`, `[confirm]`, `[spot]`, `[notify]`, `[pick]`, `[input]`, `[cmp]`, `[tasks]`, `[help]`), and `[filetype]` rules matching `DC_*` dircolors 1:1. Accent pill foregrounds (`YZ_ON_ACCENT`/`OK`/`WARN`/`ERR`) are chosen automatically via WCAG 2.1 `_contrast_fg()` between the theme's own `FG` and `TEXT`. `yazi/starship.toml` is automatically derived from the active Starship template (Row 2 only, `add_newline = false`) for `starship.yazi`.
-- **bat & `bat.yazi` (`theme-template.tmTheme` → `bat/themes/dotfiles-<theme>-<flavor>.tmTheme`):** Generates a custom TextMate `.tmTheme` from `BG`, `TEXT`, `DC_DIMMED`, `SEG0`–`SEG5`, `OK`, `WARN`, `ERR`, prunes stale `dotfiles-*.tmTheme` files, writes `bat/config` (`--theme="dotfiles-<theme>-<flavor>"` + `--decorations=always`) and `yazi/bat-theme.lua`, and rebuilds the cache via `bat cache --build` so `bat.yazi` never serves stale cached previews.
+- **bat, `bat.yazi` & `git-delta` syntax sync (`theme-template.tmTheme` → `bat/themes/dotfiles-<theme>-<flavor>.tmTheme`):** Uses the official built-in `bat`/`delta` theme directly when `_delta.syntax_theme` is bundled (`catppuccin`, `gruvbox`, `monokai`); for all other themes (`tokyonight`, `kanagawa`, `flexoki`, `ayu`, `bamboo`, `bearded`, `oasis`, `onedarkpro`), generates `dotfiles-<theme>-<flavor>.tmTheme` from `BG`, `TEXT`, `DC_DIMMED`, `SEG0`–`SEG5`, `OK`, `WARN`, `ERR` and wires it into `bat/config` (`--decorations=always`), `yazi/bat-theme.lua`, and `git-delta` (`DELTA_SYNTAX_THEME`). Stale `dotfiles-*.tmTheme` files are pruned and `bat cache --build` rebuilds the cache on every `set-theme`.
 - **eza (`theme-template.yml` → `eza/theme.yml`):** Maps `filekinds`, `perms`, `size`, `users`, `links`, `git`, and `git_repo` directly from `DC_*`, `GC_*`, `TEXT`, `OK`, `WARN`, `ERR`.
 
 ### Accent-blend export option
@@ -496,9 +514,12 @@ These are written into `[delta "theme-colors"]` in `git/theme.conf` by `render-t
 
 **Syntax highlighting (owned by delta/bat):**
 
-The code text *inside* each diff hunk is syntax-highlighted by delta using a bat theme. Delta doesn't expose per-token coloring from an external source — only a theme name. This is stored in `_delta.syntax_theme` per flavor in `roles.json`/`palettes.json` and written as `syntax-theme = <name>` into `[delta "theme-colors"]`.
+The code text *inside* each diff hunk is syntax-highlighted by delta using a `bat` theme, written as `syntax-theme = <name>` into `[delta "theme-colors"]` and shared with `bat` / `bat.yazi`.
 
-For flavors with no matching bat theme (bearded and flexoki), `render-theme.py` auto-selects `TwoDark` (dark BG) or `GitHub` (light BG) based on the perceived luminance of `BG`. If you install additional bat themes (e.g. catppuccin/bat, tokyonight/bat), the named `syntax-theme` values will automatically activate them without any changes needed here.
+`render-theme.py` uses a hybrid strategy so both `bat` (Yazi previews) and `git-delta` always stay in sync with zero missing-theme warnings:
+
+- **Bundled themes** (`catppuccin`, `gruvbox`, `monokai` — with `monokai/light` auto-upgrading to `Monokai Extended Light`): uses the official built-in `bat`/`delta` theme from `_delta.syntax_theme` directly (`Catppuccin Mocha`, `gruvbox-dark`, `Monokai Extended`, etc.) and prunes any stale `dotfiles-*.tmTheme`.
+- **Unbundled themes** (`tokyonight`, `kanagawa`, `flexoki`, `ayu`, `bamboo`, `bearded`, `oasis`, `onedarkpro`): generates `dotfiles-<theme>-<flavor>.tmTheme` from the active palette roles (`BG`, `TEXT`, `DC_DIMMED`, `SEG0`–`SEG5`, `OK`, `WARN`, `ERR`), compiles it into `bat`'s theme cache (`bat cache --build`), and wires `dotfiles-<theme>-<flavor>` into `bat/config`, `yazi/bat-theme.lua`, and `git-delta` (`DELTA_SYNTAX_THEME`). Standalone git-only renders without a `bat` config directory fall back to `TwoDark` (dark `BG`) or `GitHub` (light `BG`).
 
 **Implication for new components:** any diff-related component you add can reuse the existing `GC_*` colors. The background blending helpers (`_blend_hex`, `_is_dark`) in `render-theme.py` are available for deriving subtle tints from any existing role.
 
@@ -840,7 +861,7 @@ Once the human has filled in every `Pick` column, apply those values as the `_ro
 |-------|-------------|
 | `_nvim.theme` | The `vim.g.active_theme` value written to `theme.lua` — matches the `if` guard in `init.lua` |
 | `_nvim.variant_key` | The `vim.g.<key>` variable written for the flavor — matches what `init.lua` reads (e.g. `mytheme_style`) |
-| `_delta.syntax_theme` | bat/delta theme name for code syntax highlighting in diffs — set per flavor for themes with dark/light variants; use `""` to auto-select `TwoDark`/`GitHub` based on `BG` luminance |
+| `_delta.syntax_theme` | Official built-in `bat`/`delta` theme name (e.g. `Catppuccin Mocha`, `gruvbox-dark`, `Monokai Extended`); leave unset or `""` for themes not bundled in `bat`/`delta` so both `bat` and `git-delta` use our generated `dotfiles-<theme>-<flavor>.tmTheme` |
 
 **`init.lua` block** — add a guarded config entry to `src/.config/nvim/init.lua` alongside the other theme plugins:
 
@@ -922,11 +943,11 @@ git config --list | grep "^color\."         # all values should be hex, not empt
 **Verify lazygit, yazi, bat & eza** — all four update automatically with zero extra theme config:
 
 ```bash
-grep "{{" ~/.config/lazygit/config.yml ~/.config/yazi/theme.toml ~/.config/eza/theme.yml ~/.config/bat/themes/dotfiles-*.tmTheme  # expect no output
-cat ~/.config/bat/config ~/.config/yazi/bat-theme.lua   # should show dotfiles-<theme>-<flavor>
+grep "{{" ~/.config/lazygit/config.yml ~/.config/yazi/theme.toml ~/.config/eza/theme.yml  # expect no output
+cat ~/.config/bat/config ~/.config/yazi/bat-theme.lua   # built-in theme (Catppuccin/Gruvbox/Monokai) or dotfiles-<theme>-<flavor>
 ll                                                      # check themed eza icons + git status
 lg                                                      # check themed borders + delta diffs
-y                                                       # check 1-line Starship header, themed UI, bat.yazi & whatchanged.yazi
+ly                                                      # check 1-line Starship header, themed UI, bat.yazi & whatchanged.yazi
 ```
 
 ### 6. Commit

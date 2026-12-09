@@ -41,7 +41,7 @@
 			<key>name</key>
 			<string>Keyword &amp; Storage</string>
 			<key>scope</key>
-			<string>keyword, storage.type, storage.modifier, entity.name.tag, punctuation.definition.tag</string>
+			<string>keyword, storage.type, storage.modifier</string>
 			<key>settings</key>
 			<dict>
 				<key>foreground</key>
@@ -87,7 +87,7 @@
 			<key>name</key>
 			<string>Function &amp; Heading</string>
 			<key>scope</key>
-			<string>entity.name.function, support.function, meta.function-call, markup.heading, entity.name.section</string>
+			<string>entity.name.function, support.function, markup.heading, entity.name.section</string>
 			<key>settings</key>
 			<dict>
 				<key>foreground</key>
@@ -96,9 +96,9 @@
 		</dict>
 		<dict>
 			<key>name</key>
-			<string>Accent &amp; Property</string>
+			<string>Tag &amp; Property</string>
 			<key>scope</key>
-			<string>variable.other.property, variable.other.member, support.other.variable, meta.object-literal.key, punctuation.section.embedded</string>
+			<string>entity.name.tag, punctuation.definition.tag, punctuation.definition.variable, variable.other.property, variable.other.member, meta.object-literal.key, punctuation.section.embedded</string>
 			<key>settings</key>
 			<dict>
 				<key>foreground</key>

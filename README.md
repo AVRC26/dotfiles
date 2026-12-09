@@ -19,7 +19,7 @@ curl -fsSL https://raw.githubusercontent.com/AVRC26/dotfiles/master/dotfiles-boo
     | sudo bash -s -- --install-self
 ```
 
-**Without sudo** — everything under `~/`; existing system tools (rg, fzf, nvim, starship, delta) are reused from PATH instead of re-downloaded:
+**Without sudo** — everything under `~/`; existing system tools (`rg`, `fzf`, `nvim`, `starship`, `delta`, `lazygit`, `yazi`, `bat`, `eza`, `tree-sitter`) are reused from PATH instead of re-downloaded:
 
 ```bash
 curl -fsSL https://raw.githubusercontent.com/AVRC26/dotfiles/master/dotfiles-bootstrap.sh \
@@ -66,20 +66,21 @@ curl -fsSL https://raw.githubusercontent.com/AVRC26/dotfiles/master/dotfiles-boo
     | bash -s -- --user-local
 ```
 
-Installs binaries to `~/.local/bin`. If rg, fzf, nvim, starship, or delta are already on your PATH (e.g. installed system-wide), those are reused and the download is skipped.
+Installs binaries to `~/.local/bin`. Existing tools on your PATH (`rg`, `fzf`, `nvim`, `starship`, `delta`, `lazygit`, `yazi`, `bat`, `eza`, `tree-sitter`) are reused and their downloads are skipped.
 
 > **Python 3** is required for theme switching (`set-theme`). If not already installed: `sudo apt install python3.12`
 
 **Uninstall:**
 
 ```bash
-~/.local/share/dotfiles/src/init-dotfiles.sh uninstall --user-local```
+~/.local/share/dotfiles/src/init-dotfiles.sh uninstall --user-local
+```
 
 ---
 
 ## Themes — Linux / WSL
 
-Switch Neovim colorscheme, Starship prompt, `ls` colors, and git colors in one command:
+Switch Neovim, Starship, `ls` dircolors, `git`/`delta`, Lazygit, Yazi, `bat`, and `eza` colors in one command:
 
 ```bash
 set-theme --theme monokai                         # Monokai Pro Spectrum (user default)
@@ -118,10 +119,16 @@ For **MobaXterm**, **macOS**, and detailed font setup see [src/README.md — Ter
 
 | Tool | Purpose |
 |------|---------|
-| **Neovim 0.10+** | Editor — lazy.nvim, Telescope, nvim-tree, lualine, bufferline, gitsigns |
-| **Starship** | Cross-shell prompt — git, Python, Node, K8s context |
-| **ripgrep** | Fast grep, powers Telescope live_grep |
+| **Neovim 0.12+** | Editor — lazy.nvim, nvim-treesitter (`main`), Telescope, nvim-tree, lualine, bufferline, gitsigns |
+| **Starship** | Cross-shell prompt — git, Python, Node, K8s context, system stats |
+| **Yazi** | Terminal file manager (`ly` cd-on-exit wrapper) — 15 plugins (`bat`, `git`, `repo-status`, `whatchanged`, `lazygit`, `starship`, `toggle-pane`, `smart-enter`, …) |
+| **Lazygit** | Interactive Git TUI (`lg`) with `git-delta` side-by-side diffs |
+| **git-delta** | Syntax-highlighted side-by-side Git diff pager |
+| **bat** | Syntax-highlighted file viewer (built-in or palette-generated `.tmTheme`), line numbers, and unstaged Git gutter |
+| **eza** | Modern file/tree listing (`ll`, `la`, `lt`) with Nerd Font icons and Git status |
+| **ripgrep** | Fast grep, powers Telescope `live_grep` |
 | **fzf** | Fuzzy finder — `Ctrl+R` history, `Ctrl+T` file picker |
+| **tree-sitter** | CLI for compiling Neovim Treesitter parsers |
 
 ---
 
@@ -135,7 +142,7 @@ For **MobaXterm**, **macOS**, and detailed font setup see [src/README.md — Ter
 winget install Git.Git
 ```
 
-All other tools (Neovim, Starship, ripgrep, fzf, zig, delta) are installed automatically by the setup script when missing.
+All other tools (Neovim, Starship, ripgrep, fzf, zig, delta, lazygit, yazi, bat, eza, tree-sitter) are installed automatically by the setup script when missing.
 
 > **Python** is required for theme switching (`Set-Theme`) but is not auto-installed — install it manually if needed: `winget install Python.Python.3.12`
 
@@ -147,7 +154,7 @@ git clone --depth 1 https://github.com/AVRC26/dotfiles.git "$env:USERPROFILE\pro
 & "$env:USERPROFILE\projects\dotfiles\src\setup-windows.ps1" install
 ```
 
-Auto-installs any missing tools (Neovim, Starship, ripgrep, fzf, zig, delta) via winget, applies the **Catppuccin Macchiato** theme with a **pills**-style Starship prompt for PowerShell, and configures Git Bash (`.bashrc`, `.gitconfig`, dircolors, git diff colors). `Set-Theme` and `Get-Theme` commands are added to your PowerShell profile.
+Auto-installs any missing tools (Neovim, Starship, ripgrep, fzf, zig, delta, lazygit, yazi, bat, eza, tree-sitter) via winget, installs Yazi plugins via `ya pkg add`, applies the **Catppuccin Macchiato** theme with a **pills**-style Starship prompt for PowerShell, and configures Git Bash (`.bashrc`, `.gitconfig`, dircolors, git/delta, Lazygit, Yazi, bat, eza). `Set-Theme`, `Get-Theme`, `ly`, `lg`, and `ll`/`la`/`lt` commands are added to your PowerShell profile.
 
 ```powershell
 # Switch theme
@@ -173,7 +180,7 @@ Set-Theme --help
 
 ```powershell
 & "$env:USERPROFILE\projects\dotfiles\src\setup-windows.ps1" uninstall        # remove dotfiles only
-& "$env:USERPROFILE\projects\dotfiles\src\setup-windows.ps1" uninstall -All   # also uninstall nvim, starship, rg, fzf, zig, delta
+& "$env:USERPROFILE\projects\dotfiles\src\setup-windows.ps1" uninstall -All   # also uninstall all managed binaries via winget
 ```
 
 > **Note:** The Starship prompt uses Nerd Font glyphs. Install [FiraCode Nerd Font](https://github.com/ryanoasis/nerd-fonts/releases/latest) on the Windows host (download `FiraCode.zip` + `NerdFontsSymbolsOnly.zip`, select all `.ttf` → right-click → Install for all users), then set your terminal font to `FiraCode NFM`.
@@ -209,9 +216,11 @@ Get-ChildItem -Force C:\Users\avrc26\ | Where-Object { $_.PSIsContainer } | ForE
 
 **Starship prompts** — [dracula](https://github.com/starship/starship/discussions/1107#discussioncomment-11130385) · [moir](https://github.com/starship/starship/discussions/1107#discussioncomment-11890875) · [nerd-font](https://starship.rs/presets/nerd-font) · [pills](https://github.com/TaouMou/starship-presets) · [powerline](https://starship.rs/presets/plain-text-symbols) · [sanmue](https://gist.github.com/sanmue/e04657a7ca37841c8e97e7fdf0dd6a5c) · [seeker](https://github.com/starship/starship/discussions/1107#discussioncomment-13575853) · [sepan](https://gitlab.com/sjsepan/sjsepan.powerline)
 
-**Neovim** — [bufferline.nvim](https://github.com/akinsho/bufferline.nvim) · [gitsigns.nvim](https://github.com/lewis6991/gitsigns.nvim) · [indent-blankline.nvim](https://github.com/lukas-reineke/indent-blankline.nvim) · [lazy.nvim](https://github.com/folke/lazy.nvim) · [lualine.nvim](https://github.com/nvim-lualine/lualine.nvim) · [nvim-tree](https://github.com/nvim-tree/nvim-tree.lua) · [nvim-treesitter](https://github.com/nvim-treesitter/nvim-treesitter) · [Telescope](https://github.com/nvim-telescope/telescope.nvim)
+**Neovim** — [bufferline.nvim](https://github.com/akinsho/bufferline.nvim) · [gitsigns.nvim](https://github.com/lewis6991/gitsigns.nvim) · [indent-blankline.nvim](https://github.com/lukas-reineke/indent-blankline.nvim) · [lazy.nvim](https://github.com/folke/lazy.nvim) · [lualine.nvim](https://github.com/nvim-lualine/lualine.nvim) · [nvim-tree](https://github.com/nvim-tree/nvim-tree.lua) · [nvim-treesitter](https://github.com/nvim-treesitter/nvim-treesitter) · [nvim-web-devicons](https://github.com/nvim-tree/nvim-web-devicons) · [plenary.nvim](https://github.com/nvim-lua/plenary.nvim) · [Telescope](https://github.com/nvim-telescope/telescope.nvim)
 
-**CLI** — [delta](https://github.com/dandavison/delta) · [fzf](https://github.com/junegunn/fzf) · [Neovim](https://github.com/neovim/neovim) · [ripgrep](https://github.com/BurntSushi/ripgrep) · [Starship](https://github.com/starship/starship)
+**CLI** — [bat](https://github.com/sharkdp/bat) · [delta](https://github.com/dandavison/delta) · [eza](https://github.com/eza-community/eza) · [fzf](https://github.com/junegunn/fzf) · [lazygit](https://github.com/jesseduffield/lazygit) · [Neovim](https://github.com/neovim/neovim) · [ripgrep](https://github.com/BurntSushi/ripgrep) · [Starship](https://github.com/starship/starship) · [tree-sitter](https://github.com/tree-sitter/tree-sitter) · [Yazi](https://github.com/sxyazi/yazi)
+
+**Yazi plugins** — [bat.yazi](https://github.com/CColombus/bat.yazi) · [chmod.yazi](https://github.com/yazi-rs/plugins/tree/main/chmod.yazi) · [clipboard.yazi](https://github.com/XYenon/clipboard.yazi) · [close-and-restore-tab.yazi](https://github.com/MasouShizuka/close-and-restore-tab.yazi) · [detailed.yazi](https://github.com/drekunia/detailed.yazi) · [diff.yazi](https://github.com/yazi-rs/plugins/tree/main/diff.yazi) · [full-border.yazi](https://github.com/yazi-rs/plugins/tree/main/full-border.yazi) · [git.yazi](https://github.com/yazi-rs/plugins/tree/main/git.yazi) · [jump-to-char.yazi](https://github.com/yazi-rs/plugins/tree/main/jump-to-char.yazi) · [lazygit.yazi](https://github.com/Lil-Dank/lazygit.yazi) · [repo-status.yazi](https://github.com/ThomasVanRiel/repo-status.yazi) · [smart-enter.yazi](https://github.com/yazi-rs/plugins/tree/main/smart-enter.yazi) · [starship.yazi](https://github.com/Rolv-Apneseth/starship.yazi) · [toggle-pane.yazi](https://github.com/yazi-rs/plugins/tree/main/toggle-pane.yazi) · [whatchanged.yazi](https://github.com/WhoSowSee/whatchanged.yazi)
 
 ---
 

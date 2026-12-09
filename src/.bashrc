@@ -183,7 +183,7 @@ fi
 
 # ── Yazi shell wrapper (changes cwd when exiting with q) ─────
 if command -v yazi &>/dev/null; then
-    y() {
+    ly() {
         local tmp cwd
         tmp="$(mktemp -t "yazi-cwd.XXXXXX")"
         yazi "$@" --cwd-file="$tmp"
