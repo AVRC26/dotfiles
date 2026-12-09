@@ -8,9 +8,10 @@
 - [Neovim: Extras](#neovim-extras)
 - [Neovim: Plugins](#neovim-plugins)
 - [Git: Delta syntax-theme](#git-delta-syntax-theme)
-- [Process Monitor](#process-monitor)
+- [Tools: yazi, lazygit & btop (install + theme sync)](#tools-yazi-lazygit--btop-install--theme-sync)
 - [Dep reduction: zig + curl fonts + bash theme fallback](#dep-reduction-zig--curl-fonts--bash-theme-fallback)
 - [Starship: Ensure All Templates Have These Modules](#starship-ensure-all-templates-have-these-modules)
+- [Remote Access: SSHFS (Nice-to-Have)](#remote-access-sshfs-nice-to-have)
 
 ---
 
@@ -83,8 +84,10 @@ Catppuccin, kanagawa, tokyonight, and flexoki bat themes are **not built into ba
 
 If going with option 3 (ansi): scope out the Windows Terminal JSON color scheme template and minttyrc integration first — that unlocks consistent 16-color theming across all tools (delta, fzf, bat, any ANSI-aware CLI) without per-tool theme name maintenance.
 
-## Process Monitor
-- Add btop for process/system monitoring: https://github.com/aristocratos/btop
+## Tools: yazi, lazygit & btop (install + theme sync)
+- Install `yazi` (https://github.com/sxyazi/yazi), `lazygit` (https://github.com/jesseduffield/lazygit), and `btop` (https://github.com/aristocratos/btop) in `init-dotfiles.sh`
+- Configure `yazi` with VS Code-styled git gutter/status indicators (`git.yazi`)
+- Sync our theme palettes across all three (`yazi` `theme.toml`, `lazygit` `config.yml` `gui.theme`, `btop` `.theme` files) and wire them into `set-theme` / `render-theme.py`
 
 ## Dep reduction: zig + curl fonts + bash theme fallback
 Plan: [src/plans/bash-fallback-zig-fonts.md](plans/bash-fallback-zig-fonts.md)
@@ -142,3 +145,6 @@ Review every template under `.config/starship/` and confirm the following module
 - Time
 - Command Duration
 - Status
+
+## Remote Access: SSHFS (Nice-to-Have)
+- Optional helper/setup for mounting remote Linux filesystems locally over SSH (`sshfs` on Linux/macOS, `sshfs-win` on Windows) when a local GUI file manager or editor is preferred alongside terminal access
