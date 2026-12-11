@@ -43,7 +43,7 @@ fi
 # ── General aliases ──────────────────────────────────────
 alias l='ls -l'
 if command -v eza &>/dev/null; then
-    alias ll='eza -la --icons=auto --git --group-directories-first'
+    alias ll='eza -la --icons=auto --git --git-repos --group-directories-first'
     alias la='eza -a --icons=auto --git --group-directories-first'
     alias lt='eza --tree --level=2 --icons=auto --git --group-directories-first'
 else

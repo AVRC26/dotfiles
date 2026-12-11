@@ -510,7 +510,7 @@ if (Get-Command lazygit -ErrorAction SilentlyContinue) {
 
 if (Get-Command eza -ErrorAction SilentlyContinue) {
     $env:EZA_CONFIG_DIR = "$env:APPDATA\eza"
-    function ll { eza -la --icons=auto --git --group-directories-first @args }
+    function ll { eza -la --icons=auto --git --git-repos --group-directories-first @args }
     function la { eza -a --icons=auto --git --group-directories-first @args }
     function lt { eza --tree --level=2 --icons=auto --git --group-directories-first @args }
 }
