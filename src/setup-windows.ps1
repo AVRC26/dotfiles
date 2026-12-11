@@ -358,6 +358,9 @@ Copy-Item "$CommonSrc\.config\yazi\theme-template.toml" "$YaziTmplDir\theme-temp
 foreach ($yf in @("yazi.toml", "keymap.toml", "init.lua")) {
     Copy-Item "$CommonSrc\.config\yazi\$yf" "$YaziOutDir\$yf" -Force
 }
+$YaziVertDir = "$YaziOutDir\plugins\vertical-layout.yazi"
+New-Item -ItemType Directory -Force -Path $YaziVertDir | Out-Null
+Copy-Item "$CommonSrc\.config\yazi\plugins\vertical-layout.yazi\main.lua" "$YaziVertDir\main.lua" -Force
 
 $BatTmplDir = "$UserConfigDir\bat"
 $BatOutDir  = "$env:APPDATA\bat"

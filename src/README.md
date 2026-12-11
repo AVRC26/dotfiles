@@ -318,6 +318,7 @@ Launch with `ly` (cd-on-exit shell wrapper) or `yazi`. Press `~` or `F1` inside 
 | `J` / `K` | Scroll preview pane down / up |
 | `T` | Maximize / restore preview pane (`toggle-pane.yazi`) |
 | `Alt+T` | Hide / show preview pane (`toggle-pane.yazi`) |
+| `Alt+V` | Toggle vertical / horizontal layout (`vertical-layout.yazi`; auto-vertical below 100 cols) |
 | `f` | Jump to file by starting character (`jump-to-char.yazi`) |
 | `/` / `s` | Find in current dir / search by name (`fd`) |
 | `Space` | Toggle selection on current item |

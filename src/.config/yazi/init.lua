@@ -4,6 +4,12 @@ require("full-border"):setup({
 	set = "rounded",
 })
 
+-- Auto-vertical layout (< 100 cols) + Alt+v manual toggle (top: parent | current, bottom: preview)
+require("vertical-layout"):setup({
+	threshold = 100,
+	top_pct = 30,
+})
+
 require("git"):setup()
 
 require("detailed"):setup()

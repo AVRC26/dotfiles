@@ -992,6 +992,11 @@ apply_dotfiles() {
         _cp_as_target "$src/.config/yazi/$_yf" "$HOME_DIR/.config/yazi/$_yf"
         _track "$HOME_DIR/.config/yazi/$_yf"
     done
+    if [ -f "$src/.config/yazi/plugins/vertical-layout.yazi/main.lua" ]; then
+        _mkdir_as_target "$HOME_DIR/.config/yazi/plugins/vertical-layout.yazi"
+        _cp_as_target "$src/.config/yazi/plugins/vertical-layout.yazi/main.lua" \
+            "$HOME_DIR/.config/yazi/plugins/vertical-layout.yazi/main.lua"
+    fi
     chmod 0755 "$HOME_DIR/.config/yazi/delta-wrapper.sh" 2>/dev/null || true
     _track "$HOME_DIR/.config/yazi/theme.toml"
     _track "$HOME_DIR/.config/yazi/bat-theme.lua"
