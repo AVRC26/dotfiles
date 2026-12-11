@@ -147,6 +147,15 @@ def _relative_luminance(hex_color: str) -> float:
     return 0.2126 * lin[0] + 0.7152 * lin[1] + 0.0722 * lin[2]
 
 
+def _contrast_ratio(hex_a: str, hex_b: str) -> float:
+    """Compute WCAG 2.1 contrast ratio between two #rrggbb colors."""
+    if not (_validate_hex(hex_a) and _validate_hex(hex_b)):
+        return 1.0
+    la = _relative_luminance(hex_a)
+    lb = _relative_luminance(hex_b)
+    return (max(la, lb) + 0.05) / (min(la, lb) + 0.05)
+
+
 def _contrast_fg(bg_hex: str, fg_primary: str, fg_alt: str) -> str:
     """Pick whichever of fg_primary or fg_alt has higher WCAG contrast over bg_hex.
 
@@ -456,13 +465,18 @@ def _apply_templates(
     yz_tmpl: str | None = getattr(args, "yazi_template", None)
     yz_out: str | None = getattr(args, "yazi_output", None)
     if yz_tmpl and yz_out and os.path.isfile(yz_tmpl):
+        # Guard muted/border against invisible dark-on-dark (e.g. ayu/dark DC_DIMMED=#000000)
+        yz_dimmed = dc_dimmed
+        if _validate_hex(bg_hex) and _validate_hex(text_hex) and _contrast_ratio(yz_dimmed, bg_hex) < 1.8:
+            yz_dimmed = _blend_hex(text_hex, bg_hex, 0.45)
         yz_subs: dict[str, str] = {
             "YZ_BG": bg_hex,
             "YZ_FG": fg_hex,
             "YZ_TEXT": text_hex,
             "YZ_SURFACE": surface_hex,
-            "YZ_BORDER": dc_dimmed,
-            "YZ_DIMMED": dc_dimmed,
+            "YZ_SEL_BG": _blend_hex(gc_branch, bg_hex, 0.25),
+            "YZ_BORDER": yz_dimmed,
+            "YZ_DIMMED": yz_dimmed,
             "YZ_CWD": gc_branch,
             "YZ_ACCENT": gc_branch,
             "YZ_ACCENT2": gc_frag,
@@ -481,6 +495,7 @@ def _apply_templates(
             "YZ_MEDIA": color(roles.get("DC_MEDIA", "")) or gc_frag,
             "YZ_ARCHIVE": color(roles.get("DC_ARCHIVE", "")) or warn_hex,
             "YZ_DOC": color(roles.get("DC_DOC", "")) or gc_branch,
+            "YZ_DC_TEXT": color(roles.get("DC_TEXT", "")) or warn_hex,
         }
         _render_template(yz_tmpl, yz_out, yz_subs)
         # Derive a single-line yazi/starship.toml from the active rendered starship.toml

@@ -541,8 +541,10 @@ _LS_FILES: list[tuple[str, int | None]] = [
 ]
 
 
-def _show_dir_colors(dircolors_file: Path, tmp: Path) -> None:  # pragma: no cover
-    """Show a sample ls -lhA listing with the rendered dircolors applied."""
+def _show_dir_colors(
+    dircolors_file: Path, tmp: Path, eza_config_dir: Path | None = None
+) -> None:  # pragma: no cover
+    """Show a sample eza -la (fallback: ls -lhA) listing with rendered dircolors and eza theme."""
     ls_dir = tmp / "_ls_sample"
     try:
         if ls_dir.exists():
@@ -584,14 +586,24 @@ def _show_dir_colors(dircolors_file: Path, tmp: Path) -> None:  # pragma: no cov
         ls_env = {**os.environ}
         if ls_colors:
             ls_env["LS_COLORS"] = ls_colors
+        if eza_config_dir and eza_config_dir.is_dir():
+            ls_env["EZA_CONFIG_DIR"] = str(eza_config_dir)
 
-        subprocess.run(
-            ["ls", "--color=always", "-lhA", "--group-directories-first", str(ls_dir)],
-            env=ls_env,
-            check=False,
-        )
+        if shutil.which("eza"):
+            cmd = [
+                "eza",
+                "-la",
+                "--icons=always",
+                "--color=always",
+                "--group-directories-first",
+                str(ls_dir),
+            ]
+        else:
+            cmd = ["ls", "--color=always", "-lhA", "--group-directories-first", str(ls_dir)]
+
+        subprocess.run(cmd, env=ls_env, check=False)
     except FileNotFoundError:
-        sys.stdout.write("  [ls or dircolors not found — skipping]\n")
+        sys.stdout.write("  [eza/ls or dircolors not found — skipping]\n")
 
 
 # ── nvim theme preview ────────────────────────────────────────────────────────
@@ -861,6 +873,9 @@ def main() -> None:
         starship_out = tmp_path / "starship.toml"
         dircolors_out = tmp_path / ".dircolors"
         git_theme_out = tmp_path / "theme.conf"
+        eza_tmpl = cfg / "eza" / "theme-template.yml"
+        eza_cfg_dir = tmp_path / "eza"
+        eza_out = eza_cfg_dir / "theme.yml"
 
         try:
             for theme, flavor in combos:
@@ -881,34 +896,35 @@ def main() -> None:
 
                 first_render_ok = False
                 for tmpl in starship_tmpls:
-                    result = subprocess.run(
-                        [
-                            sys.executable,
-                            str(renderer),
-                            "apply",
-                            "--palette",
-                            str(palettes),
-                            "--theme",
-                            theme,
-                            "--flavor",
-                            flavor,
-                            "--sep",
-                            sep,
-                            "--starship-template",
-                            str(tmpl),
-                            "--starship-output",
-                            str(starship_out),
-                            "--dircolors-template",
-                            str(dircolors_tmpl),
-                            "--dircolors-output",
-                            str(dircolors_out),
-                            "--git-template",
-                            str(git_color_tmpl),
-                            "--git-output",
-                            str(git_theme_out),
-                        ],
-                        capture_output=True,
-                    )
+                    render_cmd = [
+                        sys.executable,
+                        str(renderer),
+                        "apply",
+                        "--palette",
+                        str(palettes),
+                        "--theme",
+                        theme,
+                        "--flavor",
+                        flavor,
+                        "--sep",
+                        sep,
+                        "--starship-template",
+                        str(tmpl),
+                        "--starship-output",
+                        str(starship_out),
+                        "--dircolors-template",
+                        str(dircolors_tmpl),
+                        "--dircolors-output",
+                        str(dircolors_out),
+                        "--git-template",
+                        str(git_color_tmpl),
+                        "--git-output",
+                        str(git_theme_out),
+                    ]
+                    if eza_tmpl.is_file():
+                        eza_cfg_dir.mkdir(exist_ok=True)
+                        render_cmd.extend(["--eza-template", str(eza_tmpl), "--eza-output", str(eza_out)])
+                    result = subprocess.run(render_cmd, capture_output=True)
 
                     if result.returncode != 0:
                         if not first_render_ok:
@@ -922,8 +938,8 @@ def main() -> None:
                     if not first_render_ok:
                         first_render_ok = True
                         if show_dir_colors:
-                            _section_header("dircolors  (ls -lhA)")
-                            _show_dir_colors(dircolors_out, tmp_path)
+                            _section_header("dircolors  (eza -la)" if shutil.which("eza") else "dircolors  (ls -lhA)")
+                            _show_dir_colors(dircolors_out, tmp_path, eza_cfg_dir if eza_tmpl.is_file() else None)
                             sys.stdout.write("\033[0m\n")
                             sys.stdout.flush()
                         if show_git_status:

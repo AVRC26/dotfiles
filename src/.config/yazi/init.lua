@@ -10,6 +10,14 @@ require("vertical-layout"):setup({
 	top_pct = 30,
 })
 
+-- Inherit [filetype] row color for all icons (matches eza — preserves all Nerd Font glyphs without hardcoded rainbow colors)
+function Entity:icon()
+	local icon = th.icon and th.icon.match
+		and th.icon:match(self._file, { hovered = self._file.is_hovered })
+		or (self._file.icon and self._file:icon())
+	return icon and (icon.text .. " ") or ""
+end
+
 require("git"):setup()
 
 require("detailed"):setup()

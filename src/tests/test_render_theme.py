@@ -635,6 +635,8 @@ class TestApplyTemplatesDelta(unittest.TestCase):
         t, f, _ = rt._resolve_theme_flavor(data, "testtheme", "dark")
         rt._apply_templates(t, f, ">", args)
 
+        import tomllib
+
         lg_content = Path(lg_out).read_text(encoding="utf-8")
         yz_content = Path(yz_out).read_text(encoding="utf-8")
         self.assertNotIn("{{", lg_content)
@@ -642,8 +644,16 @@ class TestApplyTemplatesDelta(unittest.TestCase):
         self.assertIn("diffRenderers:", lg_content)
         self.assertIn("delta --paging=never", lg_content)
         self.assertIn('border_style  = { fg = "#', yz_content)
-        self.assertIn("[indicator]", yz_content)
-        self.assertIn('url = "*/"', yz_content)
+        parsed_yz = tomllib.loads(yz_content)
+        self.assertIn("indicator", parsed_yz)
+        self.assertTrue(parsed_yz["indicator"]["current"]["bg"].startswith("#"))
+        self.assertNotIn("fg", parsed_yz["indicator"]["current"])
+        self.assertNotIn("icon", parsed_yz)
+        rules = parsed_yz["filetype"]["rules"]
+        urls = [r.get("url", "") for r in rules]
+        self.assertIn("*/", urls)
+        self.assertTrue(any("ts" in u and "json" in u for u in urls))
+        self.assertTrue(any("md" in u and "yaml" in u for u in urls))
 
     def test_bat_tmtheme_config_and_stale_cleanup(self) -> None:
         """Verify bat .tmTheme, config, yazi bat-theme.lua, and stale theme pruning."""

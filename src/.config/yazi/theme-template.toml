@@ -21,7 +21,7 @@ border_symbol = "│"
 border_style  = { fg = "{{YZ_BORDER}}" }
 
 [indicator]
-current = { fg = "{{YZ_ON_ACCENT}}", bg = "{{YZ_ACCENT}}", bold = true }
+current = { bg = "{{YZ_SEL_BG}}", bold = true }
 preview = { underline = true }
 
 [tabs]
@@ -112,19 +112,36 @@ rules = [
     # Symlinks & broken links
     { is = "orphan", url = "*", fg = "{{YZ_ERR}}", bold = true },
     { is = "link",   url = "*", fg = "{{YZ_LINK}}" },
-    # Executables
-    { is = "exec",   url = "*", fg = "{{YZ_EXEC}}", bold = true },
-    # Images
-    { mime = "image/*", fg = "{{YZ_IMAGE}}" },
-    # Media
-    { mime = "{audio,video}/*", fg = "{{YZ_MEDIA}}" },
-    # Archives
-    { mime = "application/{zip,rar,7z*,tar,gzip,xz,zstd,bzip*,lzma,compress,archive,cpio,arj,xar,ms-cab*}", fg = "{{YZ_ARCHIVE}}" },
-    # Documents
-    { mime = "application/{pdf,doc,rtf,vnd.oasis.opendocument.*}", fg = "{{YZ_DOC}}" },
-    # Dimmed build artifacts / logs
-    { url = "*.{log,pyc,pyo,swp,tmp,bak}", fg = "{{YZ_DIMMED}}" },
-    # Directories & regular files
+    # Directories (all dirs including .git/.github/node_modules — matches eza DC_DIR)
     { url = "*/", fg = "{{YZ_DIR}}", bold = true },
-    { url = "*",  fg = "{{YZ_TEXT}}" },
+    # Executables
+    { is = "exec", url = "*", fg = "{{YZ_EXEC}}", bold = true },
+    { url = "*.{cmd,exe,com,bat,app}", fg = "{{YZ_EXEC}}" },
+    # Sensitive env, certificates & keys (bold DC_ARCHIVE — matches dircolors-template)
+    { url = "{.env,.env.local}", fg = "{{YZ_ARCHIVE}}", bold = true },
+    { url = "*.{pem,crt,key,cert,ca,p12,pfx,der,csr}", fg = "{{YZ_ARCHIVE}}", bold = true },
+    # Unimportant dotfiles & build artifacts (DC_DIMMED — matches dircolors-template)
+    { url = "{.bash_history,.dircolors,.minttyrc,.bashrc,.gitconfig,.sudo_as_admin_successful,.profile,.bash_logout,.bash_profile,.inputrc,.wget-hsts,.lesshst,.python_history,.Xauthority,.selected_editor,.netrc}", fg = "{{YZ_DIMMED}}", italic = true },
+    { url = "*.{log,bak,BAK,dist,DIST,off,OFF,old,OLD,orig,ORIG,swo,swp,o,obj,a,so,dylib,dll,class,pyc,pyo,pyd,cache}", fg = "{{YZ_DIMMED}}" },
+    { url = "{*~,*#}", fg = "{{YZ_DIMMED}}" },
+    { url = "*,v", fg = "{{YZ_DIMMED}}" },
+    # Source code (DC_SOURCE — matches dircolors-template)
+    { url = "*.{C,c,cc,csh,css,cxx,el,h,hs,htm,html,java,js,man,objc,php,pl,pm,pod,py,rb,rdf,sh,shtml,tex,vim,xml,zsh,json,ts,tsx,lua,go,rs,kt,kts,swift,dart,ex,exs,clj,cljs,r,R,jl,zig,nim,cr,scala,sc,groovy,ml,mli,fs,fsx,cs,d,v,ipynb,db,sqlite,sqlite3}", fg = "{{YZ_SOURCE}}" },
+    # Text, config, data, templates & named infra files (DC_TEXT — matches dircolors-template)
+    { url = "*.{txt,org,md,mkd,yaml,yml,toml,tf,tfvars,ini,conf,cfg,config,properties,editorconfig,gitignore,gitattributes,gitmodules,dockerignore,npmrc,yarnrc,csv,tsv,jsonl,ndjson,sql,parquet,avro,pkl,pickle,npy,npz,h5,hdf5,feather,j2,jinja,jinja2,tmpl,tpl,mustache,hbs,pub}", fg = "{{YZ_DC_TEXT}}" },
+    { url = "{.editorconfig,.gitignore,.gitattributes,.gitmodules,.dockerignore,.npmrc,.yarnrc,*Makefile,*makefile,*CMakeLists.txt,*Dockerfile,*Vagrantfile,*Jenkinsfile}", fg = "{{YZ_DC_TEXT}}" },
+    # Documents (DC_DOC — matches dircolors-template)
+    { url = "*.{doc,docx,rtf,dot,dotx,xls,xlsx,ppt,pptx,fla,psd,pdf,epub,djvu,mobi,odt,ods,odp,cbz,cbr}", fg = "{{YZ_DOC}}" },
+    { mime = "application/{pdf,doc,rtf,vnd.oasis.opendocument.*}", fg = "{{YZ_DOC}}" },
+    # Images (DC_IMAGE bold — matches dircolors-template)
+    { url = "*.{bmp,cgm,dl,dvi,emf,eps,gif,jpeg,jpg,JPG,mng,pbm,pcx,pgm,png,ppm,pps,ppsx,ps,svg,svgz,tga,tif,tiff,webp,xbm,xcf,xpm,xwd,yuv}", fg = "{{YZ_IMAGE}}", bold = true },
+    { mime = "image/*", fg = "{{YZ_IMAGE}}", bold = true },
+    # Audio & Video media (DC_MEDIA bold — matches dircolors-template)
+    { url = "*.{aac,au,flac,mid,midi,mka,mp3,mpa,ogg,ra,wav,anx,asf,avi,axv,flc,fli,flv,gl,m2v,m4v,mkv,mov,mp4,mp4v,mpeg,mpg,nuv,ogm,ogv,ogx,qt,rm,rmvb,swf,vob,wmv,webm,opus,wma,aiff,m3u,m3u8}", fg = "{{YZ_MEDIA}}", bold = true },
+    { mime = "{audio,video}/*", fg = "{{YZ_MEDIA}}", bold = true },
+    # Archives (DC_ARCHIVE — matches dircolors-template)
+    { url = "*.{7z,apk,arj,bin,bz,bz2,cab,deb,dmg,gem,gz,iso,jar,msi,rar,rpm,tar,tbz,tbz2,tgz,tx,war,xpi,xz,z,Z,zip,zst,lz4,lz,lzma,lzo,whl,snap}", fg = "{{YZ_ARCHIVE}}" },
+    { mime = "application/{zip,rar,7z*,tar,gzip,xz,zstd,bzip*,lzma,compress,archive,cpio,arj,xar,ms-cab*}", fg = "{{YZ_ARCHIVE}}" },
+    # Fallback regular files
+    { url = "*", fg = "{{YZ_TEXT}}" },
 ]
