@@ -771,6 +771,7 @@ class TestApplyTemplatesDelta(unittest.TestCase):
             fmt = parsed["format"]
             self.assertNotIn("$line_break", fmt, f"{tmpl_path.name} leaked $line_break")
             self.assertNotIn("$character", fmt, f"{tmpl_path.name} leaked $character")
+            self.assertNotIn("$fill", fmt, f"{tmpl_path.name} leaked $fill")
             self.assertNotIn("$memory_usage", fmt, f"{tmpl_path.name} leaked stats row")
             self.assertNotIn("\n", fmt.strip(), f"{tmpl_path.name} must be single-line")
             self.assertIn("$directory", fmt, f"{tmpl_path.name} missing $directory")
@@ -798,6 +799,44 @@ class TestApplyTemplatesDelta(unittest.TestCase):
         """Verify _contrast_fg picks dark text on bright cyan even on light themes."""
         # Light theme: light FG (#ddd3b7) vs dark TEXT (#1f2430) on bright cyan (#97e0da)
         self.assertEqual(rt._contrast_fg("#97e0da", "#ddd3b7", "#1f2430"), "#1f2430")
+
+    def test_osc_palette_sh_generated_with_guards_and_16_ansi_slots(self) -> None:
+        """Verify --osc-output emits guarded OSC 4/10/11/12 script with all 16 ANSI colors."""
+        osc_out = os.path.join(self.tmp, "osc-palette.sh")
+        args = self._args()
+        args.osc_output = osc_out
+
+        data = rt._load_palette(args.palette)
+        t, f, _ = rt._resolve_theme_flavor(data, "testtheme", "dark")
+        rt._apply_templates(t, f, ">", args)
+
+        osc_text = Path(osc_out).read_text(encoding="utf-8")
+        self.assertIn("[ -t 1 ]", osc_text)
+        self.assertIn('"dumb"', osc_text)
+        self.assertIn("TMUX", osc_text)
+        self.assertNotIn(r'\"$1\"', osc_text)
+        self.assertIn(' "$1"', osc_text)
+        self.assertIn('"10;#', osc_text)
+        self.assertIn('"11;#', osc_text)
+        self.assertIn('"12;#', osc_text)
+        for idx in range(16):
+            self.assertIn(f'"4;{idx};#', osc_text)
+
+    def test_terminal_ansi_bright_black_contrast_guard(self) -> None:
+        """Verify dark-on-dark DC_DIMMED (#000000 on #0b0e14) is lightened for ANSI slot 8."""
+        pal = rt._build_terminal_ansi_palette(
+            bg_hex="#0b0e14",
+            text_hex="#bfbdb6",
+            dc_dimmed="#000000",
+            ok_hex="#aad94c",
+            warn_hex="#ff8f40",
+            err_hex="#d95757",
+            gc_branch="#59c2ff",
+            gc_frag="#cb9ff8",
+            seg_hexes=["#d95757", "#ff8f40", "#d2a6ff", "#aad94c", "#39bae6", "#e6b450", "#636a72"],
+        )
+        self.assertNotEqual(pal["ANSI_8"].lower(), "#000000")
+        self.assertGreaterEqual(rt._contrast_ratio(pal["ANSI_8"], "#0b0e14"), 1.8)
         # Dark theme: dark FG (#1e1e2e) vs light TEXT (#cdd6f4) on bright sky (#89dceb)
         self.assertEqual(rt._contrast_fg("#89dceb", "#1e1e2e", "#cdd6f4"), "#1e1e2e")
 

@@ -132,9 +132,11 @@ set-theme() {
         --bat-config-dir     "$HOME/.config/bat" \
         --eza-template       "$HOME/.config/eza/theme-template.yml" \
         --eza-output         "$HOME/.config/eza/theme.yml" \
+        --osc-output         "$HOME/.config/osc-palette.sh" \
         --nvim               "$HOME/.config/nvim/theme.lua" || return 1
 
     [[ -f "$HOME/.dircolors" ]] && eval "$(dircolors "$HOME/.dircolors")"
+    [[ -f "$HOME/.config/osc-palette.sh" ]] && source "$HOME/.config/osc-palette.sh"
     command -v bat &>/dev/null && bat cache --build >/dev/null 2>&1 || true
     if ! grep -qF 'theme.conf' "$HOME/.gitconfig" 2>/dev/null; then
         git config --global include.path '~/.config/git/theme.conf' 2>/dev/null || true
@@ -201,6 +203,9 @@ fi
 if command -v starship &>/dev/null; then
     eval "$(starship init bash)"
 fi
+
+# ── Live OSC 4/10/11/12 terminal palette sync ────────────
+[[ -f "$HOME/.config/osc-palette.sh" ]] && source "$HOME/.config/osc-palette.sh"
 
 # ── Windows Terminal: disable BCE to prevent background streak on scroll ─
 # WT_SESSION is set by Windows Terminal in all shells (including WSL).

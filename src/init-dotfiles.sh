@@ -977,6 +977,7 @@ apply_dotfiles() {
         _cp_as_target "$src/.config/$_tf" "$HOME_DIR/.config/$_tf"
         _track "$HOME_DIR/.config/$_tf"
     done
+    _track "$HOME_DIR/.config/osc-palette.sh"
 
     # Lazygit template
     _mkdir_as_target "$HOME_DIR/.config/lazygit"
@@ -1209,6 +1210,7 @@ apply_dotfiles() {
             --bat-config-dir     "$HOME_DIR/.config/bat" \
             --eza-template       "$HOME_DIR/.config/eza/theme-template.yml" \
             --eza-output         "$HOME_DIR/.config/eza/theme.yml" \
+            --osc-output         "$HOME_DIR/.config/osc-palette.sh" \
             --nvim               "$HOME_DIR/.config/nvim/theme.lua"
 
         if [ "$ROLE" != "root" ] && [ -n "$USERNAME" ]; then
@@ -1223,6 +1225,7 @@ apply_dotfiles() {
                     "$HOME_DIR/.config/yazi/starship.toml"         \
                     "$HOME_DIR/.config/bat/config"                 \
                     "$HOME_DIR/.config/eza/theme.yml"              \
+                    "$HOME_DIR/.config/osc-palette.sh"             \
                     "$HOME_DIR/.config/nvim/theme.lua"; do
                 [ -f "$_f" ] && chown "$USERNAME":"$USERNAME" "$_f" 2>/dev/null || true
             done

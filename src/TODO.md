@@ -23,12 +23,12 @@ Current state is a set of workarounds (OSC52 disabled, mouse disabled, manual nu
 - **WSL:** currently uses native Windows clipboard via `unnamedplus` — verify this works correctly after the mouse disable change.
 - **Windows native:** uses native clipboard — confirm right-click paste works in all terminals (Windows Terminal, MobaXterm).
 - **Goal:** right-click paste from host → remote Neovim should just work, with no garbage characters, no timeouts, no manual mode switching.
+
 ## Terminal: Alacritty
 - Evaluate and integrate Alacritty as the default terminal: https://github.com/alacritty/alacritty
 - Cross-platform (Linux, macOS, Windows), GPU-accelerated, minimal, configured via YAML/TOML
-- Wire `set-theme` to render an `alacritty.toml` color scheme from the active palette
-- Supports OSC 4/10/11 dynamic ANSI palette (slots 0–15 + fg/bg) over SSH and locally — unlocks full theming for Lazygit's hardcoded ANSI elements (staged `A`/`M`, commit hashes, panel background) and other ANSI-based TUIs (upstream Lazygit tracking: https://github.com/jesseduffield/lazygit/discussions/5128, https://github.com/jesseduffield/lazygit/issues/4560)
-- Also fixes the Yazi / `bat.yazi` / `delta` background limitation: Yazi's `[app] overall` is intentionally kept transparent so `\x1b[0m` resets from `bat.yazi` and `delta` don't create jagged black boxes on non-OSC-11 terminals (e.g. Termius, where the terminal bg stays pinned to Preferences); once on an OSC 11 terminal, `set-theme` can push `BG`/`TEXT` + ANSI 0–15 to match Neovim's `Normal` canvas seamlessly across all TUIs
+- Wire `set-theme` to render an `alacritty.toml` / `theme.toml` color scheme from the active palette (and compile `alacritty.info` terminfo on Linux via `tic`)
+- *(Done via universal `~/.config/osc-palette.sh`)* Live OSC 4/10/11/12 push on shell startup and `set-theme` already themes `BG`, `TEXT`, cursor, and ANSI 0–15 across Termius, Alacritty, WezTerm, Kitty, Ghostty, Tabby, Windows Terminal, and iTerm2 — giving Lazygit, Yazi, `bat`, and `git-delta` the active flavor's exact canvas background and ANSI colors over SSH
 
 
 ## Terminal: Gogh color scheme integration

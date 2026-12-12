@@ -98,6 +98,7 @@ if ($Command -eq 'uninstall') {
         "$UserConfigDir\palettes.json",
         "$UserConfigDir\render-theme.py",
         "$UserConfigDir\set-theme.ps1",
+        "$UserConfigDir\osc-palette.sh",
         "$UserConfigDir\git\theme.conf",
         "$env:USERPROFILE\.dircolors",
         "$env:USERPROFILE\.bashrc",
@@ -463,6 +464,7 @@ function Set-Theme {
         '--bat-config-dir',     "$env:APPDATA\bat",
         '--eza-template',       "$cfg\eza\theme-template.yml",
         '--eza-output',         "$env:APPDATA\eza\theme.yml",
+        '--osc-output',         "$cfg\osc-palette.sh",
         '--nvim',               "$env:LOCALAPPDATA\nvim\theme.lua"
     )
     if ($Flavor) { $pyArgs += '--flavor'; $pyArgs += $Flavor }
@@ -563,6 +565,7 @@ if (Get-Command python -ErrorAction SilentlyContinue) {
         --bat-config-dir     "$BatOutDir" `
         --eza-template       "$EzaTmplDir\theme-template.yml" `
         --eza-output         "$EzaOutDir\theme.yml" `
+        --osc-output         "$UserConfigDir\osc-palette.sh" `
         --nvim               "$NvimConfigDir\theme.lua"
     if ($LASTEXITCODE -eq 0) {
         if (Get-Command bat -ErrorAction SilentlyContinue) {
