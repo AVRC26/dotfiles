@@ -851,7 +851,10 @@ sync_repo() {
     if [ -d "$base/.git" ]; then
         log_info "Repo present — pulling (shallow)..."
         if git -C "$base" diff --quiet && git -C "$base" diff --cached --quiet 2>/dev/null; then
-            git -C "$base" pull --depth 1
+            local _branch
+            _branch=$(git -C "$base" rev-parse --abbrev-ref HEAD 2>/dev/null || echo "master")
+            git -C "$base" fetch --depth 1 --no-tags origin "$_branch"
+            git -C "$base" reset --hard "origin/$_branch"
             log_ok "Repo updated: $base"
         else
             log_warn "Local changes in $base — skipping pull."

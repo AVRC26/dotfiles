@@ -184,7 +184,9 @@ log_section "Repository"
 if [ -d "$REPO_DEST/.git" ]; then
     log_info "Repo already present — updating..."
     if git -C "$REPO_DEST" diff --quiet && git -C "$REPO_DEST" diff --cached --quiet 2>/dev/null; then
-        git -C "$REPO_DEST" pull --depth 1
+        _branch=$(git -C "$REPO_DEST" rev-parse --abbrev-ref HEAD 2>/dev/null || echo "master")
+        git -C "$REPO_DEST" fetch --depth 1 --no-tags origin "$_branch"
+        git -C "$REPO_DEST" reset --hard "origin/$_branch"
         log_ok "Updated: $REPO_DEST"
     else
         log_warn "Local changes detected in $REPO_DEST — skipping pull."
