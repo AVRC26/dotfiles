@@ -324,12 +324,13 @@ Each role key lives under `"_roles"` in `roles.json`. `render-theme.py` resolves
 
 ### Starship prompt roles → `{{COLOR_*}}`
 
-The user/host pill uses `BG`/`TEXT` exclusively, colored separately from the `SEG` array. `SEG0`–`SEG6` color the rest of the prompt — because every template's stats line (row 1: shell/memory/cpu/disk/duration/battery cluster) and main line (row 2: os/dir/git/lang/tools/time) both draw from the same seven-slot palette, most `SEG` indices carry **two** meanings depending which line is rendering. `SEG5` is the exception: it's a spare vivid-accent slot with no module assigned yet (see below).
+The user/host pill uses `COLOR_SURFACE` (derived from `BG` + `TEXT`) and `TEXT`, colored separately from the `SEG` array. `SEG0`–`SEG6` color the rest of the prompt — because every template's stats line (row 1: shell/memory/cpu/disk/duration/battery cluster) and main line (row 2: os/dir/git/lang/tools/time) both draw from the same seven-slot palette, most `SEG` indices carry **two** meanings depending which line is rendering. `SEG5` is the exception: it's a spare vivid-accent slot with no module assigned yet (see below).
 
 | Role | Placeholder | What it colors |
 |------|-------------|----------------|
-| `BG` | `{{COLOR_BG}}` | User/host pill background — **the theme identity anchor** |
-| `TEXT` | `{{COLOR_TEXT}}` | Text inside the user/host pill (contrasts with `BG`) |
+| `BG` | `{{COLOR_BG}}` | Theme identity background (also pushed to terminal via OSC 11; used as dark text on bright pills) |
+| *(computed)* | `{{COLOR_SURFACE}}` | Elevated pill background (`BG` blended 14% toward `TEXT`) — keeps `sanmue` and user/host pills visibly distinct from the live OSC 11 terminal background |
+| `TEXT` | `{{COLOR_TEXT}}` | Text inside the user/host pill and `nerd-font` user/host text (contrasts with `BG`/`COLOR_SURFACE`) |
 | `SEG0` | `{{COLOR_SEG0}}` | Main line: `os` · Stats line: `shell`/`sudo`/`shlvl`/`env_var` |
 | `SEG1` | `{{COLOR_SEG1}}` | Main line: `dir` · Stats line: `memory` |
 | `SEG2` | `{{COLOR_SEG2}}` | Main line: `git` · Stats line: `cpu` |
@@ -343,6 +344,8 @@ The user/host pill uses `BG`/`TEXT` exclusively, colored separately from the `SE
 | `WARN` | `{{COLOR_WARN}}` | `❯` prompt character — vim replace/visual mode |
 
 For the actual resolved hex per theme/flavor, see `COLORS.md` — its Elements table carries these same two legend rows (`*(main line)*` / `*(stats line)*`) directly above each flavor's swatches.
+
+> **Starship template rule (live OSC 11 background):** Because `set-theme` pushes `COLOR_BG` to the terminal's own background, never paint bare terminal text with `fg:color_bg` (use `fg:color_text`, as in `nerd-font.toml`) and never paint pill backgrounds or their caps with `color_bg` (use `color_surface = "{{COLOR_SURFACE}}"` instead, keeping `color_bg` only for `fg:color_bg` dark text on bright `color_seg*` pills).
 
 ### Dircolors roles → `{{DC_*}}`
 

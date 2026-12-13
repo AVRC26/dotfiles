@@ -526,10 +526,13 @@ def _apply_templates(
         starship_subs[f"COLOR_SEG{i}"] = color(name)
     for role in ("FG", "OK", "ERR", "WARN", "BG", "TEXT"):
         starship_subs[f"COLOR_{role}"] = color(roles.get(role, ""))
+    # Elevated pill surface (14% toward TEXT) so bg pills stay distinct from live OSC 11 BG
+    bg_hex = starship_subs["COLOR_BG"]
+    text_hex_starship = starship_subs["COLOR_TEXT"]
+    starship_subs["COLOR_SURFACE"] = (
+        _blend_hex(text_hex_starship, bg_hex, 0.14) if bg_hex and text_hex_starship else bg_hex
+    )
     _render_template(args.starship_template, args.starship_output, starship_subs)
-
-    # Resolve BG early for hue-preserving WCAG contrast floor on foreground roles
-    bg_hex = color(roles.get("BG", ""))
 
     def fg_safe(hex_val: str, min_ratio: float = 4.5) -> str:
         return _ensure_contrast(hex_val, bg_hex, min_ratio) if bg_hex else hex_val

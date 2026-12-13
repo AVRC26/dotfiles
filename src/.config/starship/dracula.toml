@@ -113,7 +113,8 @@ color_seg3 = "{{COLOR_SEG3}}"
 color_seg4 = "{{COLOR_SEG4}}"
 color_seg5 = "{{COLOR_SEG5}}"
 color_seg6 = "{{COLOR_SEG6}}"
-color_bg   = "{{COLOR_BG}}"
+color_bg      = "{{COLOR_BG}}"
+color_surface = "{{COLOR_SURFACE}}"
 color_text = "{{COLOR_TEXT}}"
 color_fg   = "{{COLOR_FG}}"
 color_ok   = "{{COLOR_OK}}"
@@ -193,7 +194,7 @@ Zorin            = '🔹'
 [hostname]
 ssh_only = false
 style    = "fg:color_bg bg:color_seg0"
-format   = '[─](fg:color_seg6)[](fg:color_seg6)[  ](fg:color_bg bg:color_seg6)[](fg:color_seg6 bg:color_bg)[ $hostname](fg:color_text bg:color_bg)[](fg:color_bg)'
+format   = '[─](fg:color_seg6)[](fg:color_seg6)[  ](fg:color_bg bg:color_seg6)[](fg:color_seg6 bg:color_surface)[ $hostname](fg:color_text bg:color_surface)[](fg:color_surface)'
 
 [directory]
 format            = '[─](fg:color_seg6)[](fg:color_seg6)[ 󰷏 ](fg:color_bg bg:color_seg6)[](fg:color_seg6 bg:color_seg1)[ $read_only$path](fg:color_bg bg:color_seg1)[](fg:color_seg1)'

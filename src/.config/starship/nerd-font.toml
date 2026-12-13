@@ -183,13 +183,13 @@ Zorin            = "🔹"
 
 [username]
 show_always = true
-style_user  = "fg:color_bg"
+style_user  = "fg:color_text"
 style_root  = "fg:color_err bold"
 format      = '[ $user ]($style)'
 
 [hostname]
 ssh_only = false
-style    = "fg:color_bg"
+style    = "fg:color_text"
 format   = '[ $hostname ]($style)'
 
 [directory]

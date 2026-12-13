@@ -28,10 +28,10 @@ $shell\
 $sudo\
 $shlvl\
 $env_var\
-[](bg:color_seg0 fg:color_bg)\
-[](fg:color_bg)\
-[](fg:color_bg)\
-[](fg:color_bg bg:color_seg1)\
+[](bg:color_seg0 fg:color_surface)\
+[](fg:color_surface)\
+[](fg:color_surface)\
+[](fg:color_surface bg:color_seg1)\
 $memory_usage\
 ${custom.cpu_load}\
 ${custom.disk_usage}\
@@ -44,13 +44,13 @@ $jobs\
 $line_break\
 [](bg:none fg:color_seg0)\
 $os\
-[](bg:color_seg0 fg:color_bg)\
-[](fg:color_bg)\
-[](fg:color_bg)\
+[](bg:color_seg0 fg:color_surface)\
+[](fg:color_surface)\
+[](fg:color_surface)\
 $username\
 $hostname\
 $localip\
-[ ](fg:color_bg bg:color_seg1)\
+[ ](fg:color_surface bg:color_seg1)\
 $directory\
 $direnv\
 [ ](fg:color_seg1 bg:color_seg2)\
@@ -167,7 +167,8 @@ color_seg3 = "{{COLOR_SEG3}}"
 color_seg4 = "{{COLOR_SEG4}}"
 color_seg5 = "{{COLOR_SEG5}}"
 color_seg6 = "{{COLOR_SEG6}}"
-color_bg   = "{{COLOR_BG}}"
+color_bg      = "{{COLOR_BG}}"
+color_surface = "{{COLOR_SURFACE}}"
 color_text = "{{COLOR_TEXT}}"
 color_fg   = "{{COLOR_FG}}"
 color_ok   = "{{COLOR_OK}}"
@@ -306,14 +307,14 @@ format = "[ $env_value ]($style)"
 # disabled = true
 
 [hostname]
-format   = '[ $hostname ](bg:color_bg fg:color_text)'
+format   = '[ $hostname ](bg:color_surface fg:color_text)'
 ssh_only = false
 disabled = false
 
 [username] #          
 show_always = true
-style_user  = "bg:color_bg fg:color_text"
-style_root  = "bg:color_bg fg:color_err bold"
+style_user  = "bg:color_surface fg:color_text"
+style_root  = "bg:color_surface fg:color_err bold"
 format      = '[ ($user) ]($style)'
 
 [localip]

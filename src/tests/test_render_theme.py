@@ -952,6 +952,34 @@ class TestMainEntryPoint(unittest.TestCase):
             rt.main()
         self.assertTrue(os.path.exists(os.path.join(self.tmp, "starship.toml")))
 
+    def test_starship_color_surface_elevated_from_bg(self) -> None:
+        """Verify `{{COLOR_SURFACE}}` is computed by blending BG 14% toward TEXT."""
+        pal_path = os.path.join(self.tmp, "surface-palettes.json")
+        Path(pal_path).write_text(
+            json.dumps(
+                {
+                    "monokai": {
+                        "_default_flavor": "spectrum",
+                        "_roles": {"SEG": ["c0"], "BG": "bg", "TEXT": "text", "FG": "bg"},
+                        "spectrum": {"bg": "#1e1e2e", "text": "#cdd6f4", "c0": "#89b4fa"},
+                    }
+                }
+            ),
+            encoding="utf-8",
+        )
+        make_template(self.tmp, "starship.tmpl", "bg={{COLOR_BG}} surface={{COLOR_SURFACE}}")
+        argv = self._apply_argv([])
+        argv[argv.index("--palette") + 1] = pal_path
+        with patch("sys.argv", argv):
+            rt.main()
+        rendered = Path(self.tmp, "starship.toml").read_text(encoding="utf-8")
+        self.assertNotIn("{{COLOR_SURFACE}}", rendered)
+        bg_val = rendered.split("bg=")[1].split(" ")[0]
+        surface_val = rendered.split("surface=")[1].strip()
+        self.assertEqual(bg_val, "#1e1e2e")
+        self.assertNotEqual(bg_val, surface_val)
+        self.assertTrue(rt._validate_hex(surface_val))
+
     def test_main_set_theme_subcommand(self) -> None:
         nvim_path = os.path.join(self.tmp, "theme.lua")
         argv = [

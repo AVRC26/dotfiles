@@ -20,10 +20,10 @@ $jobs\
 $line_break\
 [├─](bg:none fg:color_seg0)\
 $os\
-[ ](bg:color_bg fg:color_seg0)\
+[ ](bg:color_surface fg:color_seg0)\
 $username\
 $hostname\
-[](bg:color_seg1 fg:color_bg)\
+[](bg:color_seg1 fg:color_surface)\
 [ ](bg:color_seg1 fg:color_fg)\
 $directory\
 [ ](bg:color_seg1)\
@@ -122,7 +122,8 @@ color_seg3 = "{{COLOR_SEG3}}"
 color_seg4 = "{{COLOR_SEG4}}"
 color_seg5 = "{{COLOR_SEG5}}"
 color_seg6 = "{{COLOR_SEG6}}"
-color_bg   = "{{COLOR_BG}}"
+color_bg      = "{{COLOR_BG}}"
+color_surface = "{{COLOR_SURFACE}}"
 color_text = "{{COLOR_TEXT}}"
 color_fg   = "{{COLOR_FG}}"
 color_ok   = "{{COLOR_OK}}"
@@ -195,12 +196,12 @@ Zorin            = "🔹"
 
 [username]
 show_always = true
-style_user  = "bg:color_bg fg:color_text"
-style_root  = "bg:color_bg fg:color_err bold"
+style_user  = "bg:color_surface fg:color_text"
+style_root  = "bg:color_surface fg:color_err bold"
 format      = '[$user ]($style)'
 
 [hostname]
-format   = '[ $hostname ](bg:color_bg fg:color_text)'
+format   = '[ $hostname ](bg:color_surface fg:color_text)'
 ssh_only = false
 disabled = false
 

@@ -20,12 +20,12 @@ $status\
 $jobs\
 [{{SEP_TRANS}}](fg:color_seg6)\
 $line_break\
-$os(bg:color_bg)\
-[{{SEP_TRANS}}](bg:color_bg fg:color_seg0)\
+$os(bg:color_surface)\
+[{{SEP_TRANS}}](bg:color_surface fg:color_seg0)\
 $username\
 $hostname\
 $localip\
-[{{SEP_TRANS}}](bg:color_seg1 fg:color_bg)\
+[{{SEP_TRANS}}](bg:color_seg1 fg:color_surface)\
 $directory\
 [{{SEP_TRANS}}](bg:color_seg2 fg:color_seg1)\
 $vcsh\
@@ -129,7 +129,8 @@ color_seg3 = "{{COLOR_SEG3}}"
 color_seg4 = "{{COLOR_SEG4}}"
 color_seg5 = "{{COLOR_SEG5}}"
 color_seg6 = "{{COLOR_SEG6}}"
-color_bg   = "{{COLOR_BG}}"
+color_bg      = "{{COLOR_BG}}"
+color_surface = "{{COLOR_SURFACE}}"
 color_text = "{{COLOR_TEXT}}"
 color_fg   = "{{COLOR_FG}}"
 color_ok   = "{{COLOR_OK}}"
@@ -173,14 +174,14 @@ disabled      = false
 
 [username]
 show_always = true
-style_user  = "bg:color_bg fg:color_text"
-style_root  = "bg:color_bg fg:color_err bold"
-format      = '[ $user ](bg:color_bg fg:color_text)'
+style_user  = "bg:color_surface fg:color_text"
+style_root  = "bg:color_surface fg:color_err bold"
+format      = '[ $user ](bg:color_surface fg:color_text)'
 
 [hostname]
 ssh_only = false
-style    = "bg:color_bg fg:color_text"
-format   = "[ $hostname ](bg:color_bg fg:color_text)"
+style    = "bg:color_surface fg:color_text"
+format   = "[ $hostname ](bg:color_surface fg:color_text)"
 
 [directory]
 style             = "bg:color_seg1 fg:color_fg"
