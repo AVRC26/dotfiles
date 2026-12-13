@@ -136,8 +136,19 @@ set-theme() {
         --nvim               "$HOME/.config/nvim/theme.lua" || return 1
 
     [[ -f "$HOME/.dircolors" ]] && eval "$(dircolors "$HOME/.dircolors")"
-    [[ -f "$HOME/.config/osc-palette.sh" ]] && source "$HOME/.config/osc-palette.sh"
-    command -v bat &>/dev/null && bat cache --build >/dev/null 2>&1 || true
+    if declare -F _dotfiles_sync_theme &>/dev/null; then
+        _DOTFILES_OSC_MTIME=""
+        _dotfiles_sync_theme
+    elif [[ -f "$HOME/.config/osc-palette.sh" ]]; then
+        source "$HOME/.config/osc-palette.sh"
+    fi
+    if command -v bat &>/dev/null; then
+        if compgen -G "$HOME/.config/bat/themes/dotfiles-*.tmTheme" >/dev/null 2>&1; then
+            (bat cache --build >/dev/null 2>&1 &)
+        else
+            rm -f "${XDG_CACHE_HOME:-$HOME/.cache}/bat/themes.bin" 2>/dev/null || true
+        fi
+    fi
     if ! grep -qF 'theme.conf' "$HOME/.gitconfig" 2>/dev/null; then
         git config --global include.path '~/.config/git/theme.conf' 2>/dev/null || true
     fi
@@ -204,8 +215,21 @@ if command -v starship &>/dev/null; then
     eval "$(starship init bash)"
 fi
 
-# ── Live OSC 4/10/11/12 terminal palette sync ────────────
-[[ -f "$HOME/.config/osc-palette.sh" ]] && source "$HOME/.config/osc-palette.sh"
+# ── Live OSC 4/10/11/12 + dircolors sync across all open terminals ───────
+_DOTFILES_OSC_MTIME=""
+_dotfiles_sync_theme() {
+    local osc="$HOME/.config/osc-palette.sh"
+    [[ -f "$osc" ]] || return 0
+    local mtime
+    mtime=$(stat -c %Y "$osc" 2>/dev/null || stat -f %m "$osc" 2>/dev/null || true)
+    if [[ -n "$mtime" && "$mtime" != "$_DOTFILES_OSC_MTIME" ]]; then
+        _DOTFILES_OSC_MTIME="$mtime"
+        source "$osc"
+        [[ -f "$HOME/.dircolors" ]] && eval "$(dircolors "$HOME/.dircolors")"
+    fi
+}
+_dotfiles_sync_theme
+PROMPT_COMMAND="${PROMPT_COMMAND:+$PROMPT_COMMAND; }_dotfiles_sync_theme"
 
 # ── Windows Terminal: disable BCE to prevent background streak on scroll ─
 # WT_SESSION is set by Windows Terminal in all shells (including WSL).

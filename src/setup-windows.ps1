@@ -472,7 +472,11 @@ function Set-Theme {
     python @pyArgs
     if ($LASTEXITCODE -eq 0) {
         if (Get-Command bat -ErrorAction SilentlyContinue) {
-            & bat cache --build 2>$null | Out-Null
+            if (Get-ChildItem "$env:APPDATA\bat\themes\dotfiles-*.tmTheme" -ErrorAction SilentlyContinue) {
+                Start-Process -NoNewWindow -FilePath "bat" -ArgumentList "cache", "--build" -RedirectStandardOutput "NUL" -RedirectStandardError "NUL" -ErrorAction SilentlyContinue
+            } elseif (Test-Path "$env:LOCALAPPDATA\bat\themes.bin") {
+                Remove-Item "$env:LOCALAPPDATA\bat\themes.bin" -Force -ErrorAction SilentlyContinue
+            }
         }
         # Save active template for future Set-Theme calls
         Set-Content $tmplFile $StarshipTemplate -Encoding UTF8 -NoNewline
@@ -569,7 +573,11 @@ if (Get-Command python -ErrorAction SilentlyContinue) {
         --nvim               "$NvimConfigDir\theme.lua"
     if ($LASTEXITCODE -eq 0) {
         if (Get-Command bat -ErrorAction SilentlyContinue) {
-            & bat cache --build 2>$null | Out-Null
+            if (Get-ChildItem "$env:APPDATA\bat\themes\dotfiles-*.tmTheme" -ErrorAction SilentlyContinue) {
+                Start-Process -NoNewWindow -FilePath "bat" -ArgumentList "cache", "--build" -RedirectStandardOutput "NUL" -RedirectStandardError "NUL" -ErrorAction SilentlyContinue
+            } elseif (Test-Path "$env:LOCALAPPDATA\bat\themes.bin") {
+                Remove-Item "$env:LOCALAPPDATA\bat\themes.bin" -Force -ErrorAction SilentlyContinue
+            }
         }
         git config --global include.path "$gitConfigDir\theme.conf"
         Write-Host "  Default theme applied (catppuccin/macchiato, template: $SelectedTemplate)" -ForegroundColor Green

@@ -203,8 +203,8 @@ style     = "bg:color_seg1 fg:color_fg"
 format    = '[ 󰍛 ${ram_pct} ](bg:color_seg1 fg:color_fg)'
 
 [custom.cpu_load]
-description = "1-minute load average"
-command     = "awk '{print $1}' /proc/loadavg"
+description = "1-minute normalized CPU load %"
+command     = "awk -v n=$(nproc) '{printf \"%.0f%%\", ($1/n)*100}' /proc/loadavg"
 symbol      = "󰻠"
 style       = "bg:color_seg2 fg:color_fg"
 format      = '[ $symbol $output ](bg:color_seg2 fg:color_fg)'

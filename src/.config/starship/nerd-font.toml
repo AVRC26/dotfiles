@@ -600,8 +600,8 @@ style     = "fg:color_seg1"
 format    = '[ 󰍛 ${ram_pct} ]($style)'
 
 [custom.cpu_load]
-description = "1-minute load average"
-command     = "awk '{print $1}' /proc/loadavg"
+description = "1-minute normalized CPU load %"
+command     = "awk -v n=$(nproc) '{printf \"%.0f%%\", ($1/n)*100}' /proc/loadavg"
 when        = "true"
 style       = "fg:color_seg2"
 format      = '[ 󰻠 $output ]($style)'

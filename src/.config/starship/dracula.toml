@@ -484,8 +484,8 @@ threshold = -1
 disabled  = false
 
 [custom.cpu_load]
-description = "1-minute load average"
-command     = "awk '{print $1}' /proc/loadavg"
+description = "1-minute normalized CPU load %"
+command     = "awk -v n=$(nproc) '{printf \"%.0f%%\", ($1/n)*100}' /proc/loadavg"
 when        = "true"
 format      = '[─](fg:color_seg6)[](fg:color_seg6)[ 󰻠 ](fg:color_bg bg:color_seg6)[](fg:color_seg6 bg:color_seg2)[ $output ](fg:color_bg bg:color_seg2)[](fg:color_seg2)'
 
