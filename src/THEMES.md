@@ -1116,7 +1116,7 @@ python3 src/get-colors.py --show --theme catppuccin --flavor mocha       # one s
 python3 src/get-colors.py --show --theme bearded --flavor milkshake-raspberry
 
 # Role matrix — unified table: all themes × all flavors as rows, roles as columns.
-# Each cell shows a live 24-bit ANSI swatch (██) + hex value.
+# Each cell shows a live 24-bit ANSI swatch (██) painted on the flavor's own BG + hex value.
 # Reads from palettes.json — no plugins needed.
 python3 src/get-colors.py --matrix --prompt | less -R                              # all themes, prompt roles
 python3 src/get-colors.py --matrix --colors | less -R                              # all themes, DC_* / GC_*
@@ -1124,6 +1124,18 @@ python3 src/get-colors.py --matrix          | less -R                           
 python3 src/get-colors.py --matrix --theme catppuccin                              # one theme, all flavors
 python3 src/get-colors.py --matrix --theme catppuccin --flavor mocha               # single flavor
 python3 src/get-colors.py --matrix --theme catppuccin --flavor mocha --prompt      # single flavor, prompt only
+
+# Automated audit — checks unresolved roles, SEG drift, duplicate SEG0, blend hue drift (>5°),
+# and WCAG 2.1 foreground-vs-BG contrast across all flavors. Exits non-zero on hard failures.
+python3 src/get-colors.py --audit                                                  # all themes
+python3 src/get-colors.py --audit --theme ayu                                      # one theme
+
+# Visual swatch diff — same columns as --matrix, no hex text, changed cells as ██|██ on flavor BG,
+# unchanged cells as ·, and unchanged flavors omitted. Compares against HEAD by default.
+python3 src/get-colors.py --diff                                                   # working tree vs HEAD
+python3 src/get-colors.py --diff --colors --theme gruvbox                          # DC_*/GC_* for gruvbox
+python3 src/get-colors.py --diff --base HEAD~1                                     # compare against git ref
+python3 src/get-colors.py --diff --base /tmp/old-palettes.json                     # compare against a file
 
 # Scripting: output "name hex" pairs (one per line)
 python3 src/get-colors.py --palette --theme monokai --flavor spectrum
@@ -1136,7 +1148,7 @@ python3 src/get-colors.py --export --blend                              # standa
 python3 src/get-colors.py --export --output /tmp/palettes-preview.json
 ```
 
-**`matrix`** reads `palettes.json` and prints one continuous table across all 110+ flavors — no Neovim plugins needed. Each row is `theme/flavor`, each column is a role. Two submodes keep the output scannable:
+**`--matrix`** reads `palettes.json` and prints one continuous table across all flavors — no Neovim plugins needed. Each row is `theme/flavor`, each column is a role, and each `██` swatch is framed on that flavor's own `BG` so you can judge contrast against both dark and light backgrounds. Two submodes keep the output scannable:
 
 | Flag | Columns | Use for |
 |---------|---------|---------|
@@ -1146,13 +1158,28 @@ python3 src/get-colors.py --export --output /tmp/palettes-preview.json
 | `--matrix --theme NAME` | same as above, filtered | One theme, all its flavors |
 | `--matrix --theme NAME --flavor NAME` | same as above, filtered | Single flavor only |
 
+**`--audit`** runs five automated checks against `palettes.json` (no Neovim plugins needed) and exits `1` if any hard invariant fails:
+1. **Unresolved / invalid roles** — every `PROMPT`, `DC_*`, and `GC_*` role resolves to a valid `#rrggbb`.
+2. **SEG slot drift** — sibling flavors of a theme keep matching `SEG` slot order.
+3. **Duplicate `SEG0` flavors** — warns if sibling flavors still share identical `SEG0` hex (run `--export --blend`).
+4. **Blend hue drift** — every `*__blend` entry stays within `±5°` HLS hue of its original color.
+5. **WCAG 2.1 contrast vs `BG`** — checks `TEXT`/`OK`/`ERR`/`WARN`/`DC_*`/`GC_*` against `BG` (fails `< 3.0:1`, or `< 2.0:1` for `DC_DIMMED`; warns `< 4.5:1`, or `< 3.0:1` for `DC_DIMMED`).
+
+**`--diff`** compares a baseline (`--base REF_OR_PATH`, default `HEAD`) against the current `palettes.json` using the exact same columns as `--matrix`, hiding hex text so only changed cells stand out (`██|██` on the flavor's `BG`) while unchanged cells show `·` and completely unchanged flavors are omitted. Supports `--prompt`, `--colors`, `--theme`, and `--flavor`.
+
 **`--export` (`--blend`)**:
 1. Locates `roles.json` (sibling `.config/` → `~/.config/roles.json`)
 2. Calls `palette <theme> <flavor>` for every known flavor
 3. Merges palette hex values with the existing `_roles`/`_nvim` structure (and with `--blend`, reshades duplicate-accent flavors inversely by `BG` lightness)
 4. Writes `palettes.json` next to `roles.json` (or `--output`), plus `src/COLORS.md` (with Accent Ranking via headless Neovim) and `src/.assets/swatches/*.png`
 
-| Subcommand | Needs plugins |
-|------------|--------------|
-| `--show`, `--palette`, `--export` | Yes — reads live Lua files from `~/.local/share/nvim/lazy/` |
-| `--matrix` | No — reads committed `palettes.json` |
+### When to run what
+
+| Goal | Command | Needs plugins |
+|------|---------|---------------|
+| Browse raw Neovim plugin colors for a theme | `python3 src/get-colors.py --show --theme NAME` | Yes |
+| Dump `name hex` pairs for scripting | `python3 src/get-colors.py --palette --theme T --flavor F` | Yes |
+| Inspect resolved roles across all flavors on their real `BG` | `python3 src/get-colors.py --matrix [--prompt\|--colors]` | No |
+| Verify no regressions (missing roles, hue drift, WCAG contrast) | `python3 src/get-colors.py --audit [--theme NAME]` | No |
+| Visually review only what changed after editing `roles.json` or blend math | `python3 src/get-colors.py --diff [--base REF\|FILE]` | No |
+| Re-export `palettes.json` + `COLORS.md` + swatches after edits or plugin updates | `python3 src/get-colors.py --export --blend` | Yes |

@@ -164,6 +164,7 @@ require("lazy").setup({
           },
           integrations = {
             cmp        = true,
+            diffview   = true,
             gitsigns   = true,
             nvimtree   = true,
             bufferline = true,
@@ -506,6 +507,31 @@ require("lazy").setup({
   {
     "lewis6991/gitsigns.nvim",
     config = function() require("gitsigns").setup() end,
+  },
+  {
+    "sindrets/diffview.nvim",
+    dependencies = { "nvim-tree/nvim-web-devicons" },
+    cmd = {
+      "DiffviewOpen",
+      "DiffviewClose",
+      "DiffviewToggleFiles",
+      "DiffviewFocusFiles",
+      "DiffviewFileHistory",
+    },
+    keys = {
+      { "<leader>gd", "<cmd>DiffviewOpen<cr>",            desc = "Diffview: open diff / merge UI" },
+      { "<leader>gh", "<cmd>DiffviewFileHistory %<cr>",   desc = "Diffview: current file history" },
+      { "<leader>gH", "<cmd>DiffviewFileHistory<cr>",     desc = "Diffview: repo commit history" },
+      { "<leader>gq", "<cmd>DiffviewClose<cr>",           desc = "Diffview: close" },
+    },
+    opts = {
+      view = {
+        merge_tool = {
+          layout = "diff3_mixed", -- OURS | THEIRS on top, editable MERGED below
+          disable_diagnostics = true,
+        },
+      },
+    },
   },
 
   -- ── UI ────────────────────────────────────────────────────

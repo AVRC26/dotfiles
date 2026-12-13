@@ -7,6 +7,7 @@ import colorsys
 import importlib.util
 import json
 import os
+import shutil
 import tempfile
 import unittest
 from io import StringIO
@@ -2222,9 +2223,260 @@ class TestMain(unittest.TestCase):
             gc.main()
         mock_exp.assert_called_once()
 
+    def test_main_audit_dispatches(self) -> None:
+        """Verify `--audit` dispatches to `cmd_audit`."""
+        with (
+            patch("sys.argv", ["get-colors.py", "--audit"]),
+            patch.object(gc, "cmd_audit") as mock_audit,
+        ):
+            gc.main()
+        mock_audit.assert_called_once()
+
+    def test_main_diff_dispatches(self) -> None:
+        """Verify `--diff --base` dispatches to `cmd_diff` with the base ref."""
+        with (
+            patch("sys.argv", ["get-colors.py", "--diff", "--base", "HEAD~1"]),
+            patch.object(gc, "cmd_diff") as mock_diff,
+        ):
+            gc.main()
+        mock_diff.assert_called_once()
+        self.assertEqual(mock_diff.call_args[0][0].base, "HEAD~1")
+
     def test_main_no_action_exits(self) -> None:
         with patch("sys.argv", ["get-colors.py"]), self.assertRaises(SystemExit):
             gc.main()
+
+
+def _make_complete_palette(
+    bg: str = "#1e1e2e",
+    fg: str = "#cdd6f4",
+    accent: str = "#89b4fa",
+    dimmed: str = "#9399b2",
+) -> dict[str, object]:
+    """Build a minimal valid palettes.json dict with all required roles populated.
+
+    Args:
+        bg: Background hex color.
+        fg: Foreground hex color.
+        accent: Primary accent hex color used across SEG/DC/GC roles.
+        dimmed: Dimmed role hex color (`DC_DIMMED`).
+
+    Returns:
+        Dict matching `palettes.json` schema for a single `catppuccin/mocha` flavor.
+    """
+    return {
+        "catppuccin": {
+            "_roles": {
+                "SEG": ["c0", "c1", "c2", "c3", "c4", "c5", "c6"],
+                "BG": "bg",
+                "TEXT": "text",
+                "FG": "fg",
+                "OK": "ok",
+                "ERR": "err",
+                "WARN": "warn",
+                "DC_DIR": "c0",
+                "DC_LINK": "c1",
+                "DC_EXEC": "ok",
+                "DC_SOURCE": "c2",
+                "DC_TEXT": "text",
+                "DC_IMAGE": "c3",
+                "DC_MEDIA": "c4",
+                "DC_ARCHIVE": "err",
+                "DC_DOC": "warn",
+                "DC_DIMMED": "dim",
+                "GC_ADDED": "ok",
+                "GC_CHANGED": "warn",
+                "GC_UNTRACKED": "err",
+                "GC_BRANCH": "c0",
+                "GC_REMOTE": "c1",
+                "GC_TAG": "c2",
+                "GC_OLD": "err",
+                "GC_NEW": "ok",
+                "GC_META": "c3",
+                "GC_FRAG": "c4",
+            },
+            "mocha": {
+                "bg": bg,
+                "text": fg,
+                "fg": "#11111b",
+                "c0": accent,
+                "c1": "#74c7ec",
+                "c2": "#cba6f7",
+                "c3": "#f5c2e7",
+                "c4": "#fab387",
+                "c5": "#94e2d5",
+                "c6": "#b4befe",
+                "ok": "#a6e3a1",
+                "err": "#f38ba8",
+                "warn": "#f9e2af",
+                "dim": dimmed,
+            },
+        }
+    }
+
+
+class TestAudit(unittest.TestCase):
+    """Unit tests for `cmd_audit` color-science and contrast checks."""
+
+    def setUp(self) -> None:
+        """Create a temporary directory for test palette files."""
+        self.tmp = tempfile.mkdtemp()
+
+    def tearDown(self) -> None:
+        """Clean up the temporary directory."""
+        shutil.rmtree(self.tmp, ignore_errors=True)
+
+    def _write_palettes(self, data: dict[str, object], name: str = "palettes.json") -> str:
+        """Write a palette dict as JSON inside `self.tmp` and return its path."""
+        path = os.path.join(self.tmp, name)
+        Path(path).write_text(json.dumps(data), encoding="utf-8")
+        return path
+
+    def test_audit_passes_clean_palette(self) -> None:
+        """Clean high-contrast palette passes all checks with exit 0."""
+        pal = self._write_palettes(_make_complete_palette())
+        args = argparse.Namespace(palettes=pal, theme=None, flavor="")
+        with patch("sys.stdout", new_callable=StringIO) as out:
+            gc.cmd_audit(args)
+        text = out.getvalue()
+        self.assertIn("AUDIT PASSED", text)
+        self.assertIn("Unresolved / invalid roles: 0", text)
+
+    def test_audit_fails_on_unresolved_role(self) -> None:
+        """Missing role hex triggers a hard failure (`SystemExit(1)`)."""
+        data = _make_complete_palette()
+        cat = data["catppuccin"]
+        assert isinstance(cat, dict)
+        mocha = cat["mocha"]
+        assert isinstance(mocha, dict)
+        del mocha["ok"]
+        pal = self._write_palettes(data)
+        args = argparse.Namespace(palettes=pal, theme=None, flavor="")
+        with patch("sys.stdout", new_callable=StringIO) as out, self.assertRaises(SystemExit) as cm:
+            gc.cmd_audit(args)
+        self.assertEqual(cm.exception.code, 1)
+        self.assertIn("AUDIT FAILED", out.getvalue())
+
+    def test_audit_fails_on_hue_drift(self) -> None:
+        """A `*__blend` entry whose hue shifts > 5° from its base fails audit."""
+        data = _make_complete_palette()
+        cat = data["catppuccin"]
+        assert isinstance(cat, dict)
+        mocha = cat["mocha"]
+        assert isinstance(mocha, dict)
+        mocha["c0__blend"] = "#f38ba8"  # pink instead of blue c0 (#89b4fa)
+        pal = self._write_palettes(data)
+        args = argparse.Namespace(palettes=pal, theme=None, flavor="")
+        with patch("sys.stdout", new_callable=StringIO) as out, self.assertRaises(SystemExit) as cm:
+            gc.cmd_audit(args)
+        self.assertEqual(cm.exception.code, 1)
+        self.assertIn("Blend hue drift (>5°): 1", out.getvalue())
+
+    def test_audit_fails_on_low_contrast(self) -> None:
+        """A foreground role with < 3.0:1 contrast against BG fails audit."""
+        data = _make_complete_palette(bg="#1e1e2e", accent="#252538")
+        pal = self._write_palettes(data)
+        args = argparse.Namespace(palettes=pal, theme=None, flavor="")
+        with patch("sys.stdout", new_callable=StringIO) as out, self.assertRaises(SystemExit) as cm:
+            gc.cmd_audit(args)
+        self.assertEqual(cm.exception.code, 1)
+        self.assertIn("WCAG contrast vs BG:", out.getvalue())
+        self.assertIn("AUDIT FAILED", out.getvalue())
+
+    def test_audit_warns_on_duplicate_seg0_without_failing(self) -> None:
+        """Duplicate SEG0 across sibling flavors emits WARN but still passes."""
+        data = _make_complete_palette()
+        cat = data["catppuccin"]
+        assert isinstance(cat, dict)
+        cat["macchiato"] = dict(cat["mocha"])  # type: ignore[arg-type]
+        pal = self._write_palettes(data)
+        args = argparse.Namespace(palettes=pal, theme=None, flavor="")
+        with patch("sys.stdout", new_callable=StringIO) as out:
+            gc.cmd_audit(args)
+        text = out.getvalue()
+        self.assertIn("Duplicate SEG0 flavors: 1", text)
+        self.assertIn("AUDIT PASSED", text)
+
+
+class TestDiff(unittest.TestCase):
+    """Unit tests for `cmd_diff` compact before/after swatch diff."""
+
+    def setUp(self) -> None:
+        """Create a temporary directory for base and current palette files."""
+        self.tmp = tempfile.mkdtemp()
+
+    def tearDown(self) -> None:
+        """Clean up the temporary directory."""
+        shutil.rmtree(self.tmp, ignore_errors=True)
+
+    def _write_palettes(self, data: dict[str, object], name: str) -> str:
+        """Write a palette dict as JSON inside `self.tmp` and return its path."""
+        path = os.path.join(self.tmp, name)
+        Path(path).write_text(json.dumps(data), encoding="utf-8")
+        return path
+
+    def test_diff_shows_changed_swatches_and_dots_for_unchanged(self) -> None:
+        """Changed roles render `██|██` on flavor BG; unchanged roles render `·`; unchanged flavors are skipped."""
+        base = _make_complete_palette()
+        base_cat = base["catppuccin"]
+        assert isinstance(base_cat, dict)
+        base_cat["latte"] = dict(base_cat["mocha"])  # type: ignore[arg-type]
+
+        curr = _make_complete_palette(accent="#ffaa00")
+        curr_cat = curr["catppuccin"]
+        assert isinstance(curr_cat, dict)
+        curr_cat["latte"] = dict(base_cat["latte"])  # unchanged sibling flavor
+
+        base_p = self._write_palettes(base, "base.json")
+        curr_p = self._write_palettes(curr, "curr.json")
+        args = argparse.Namespace(
+            palettes=curr_p, base=base_p, theme=None, flavor="", prompt=False, colors=False
+        )
+        with patch("sys.stdout", new_callable=StringIO) as out:
+            gc.cmd_diff(args)
+        text = out.getvalue()
+        self.assertIn("catppuccin/mocha", text)
+        self.assertNotIn("catppuccin/latte", text)  # completely unchanged flavor omitted
+        self.assertIn("48;2;30;30;46m", text)  # painted on mocha BG (#1e1e2e)
+        self.assertIn("\033[0m", text)  # resets BG cleanly when piped (no literal CSI K)
+        self.assertNotIn("\033[K", text)
+        self.assertIn("|", text)
+        self.assertIn("·", text)
+        self.assertNotIn("#ffaa00", text)  # hex strings hidden in compact diff cells
+        self.assertIn("Unchanged: 1 flavors", text)
+
+    def test_diff_respects_prompt_and_colors_filters(self) -> None:
+        """`--prompt` prints only prompt diff; `--colors` prints only DC/GC diff."""
+        base_p = self._write_palettes(_make_complete_palette(), "base.json")
+        curr_p = self._write_palettes(_make_complete_palette(accent="#ffaa00"), "curr.json")
+
+        args_p = argparse.Namespace(
+            palettes=curr_p, base=base_p, theme=None, flavor="", prompt=True, colors=False
+        )
+        with patch("sys.stdout", new_callable=StringIO) as out_p:
+            gc.cmd_diff(args_p)
+        self.assertIn("PROMPT ROLES DIFF", out_p.getvalue())
+        self.assertNotIn("DIRCOLORS ROLES DIFF", out_p.getvalue())
+
+        args_c = argparse.Namespace(
+            palettes=curr_p, base=base_p, theme=None, flavor="", prompt=False, colors=True
+        )
+        with patch("sys.stdout", new_callable=StringIO) as out_c:
+            gc.cmd_diff(args_c)
+        self.assertNotIn("PROMPT ROLES DIFF", out_c.getvalue())
+        self.assertIn("DIRCOLORS ROLES DIFF", out_c.getvalue())
+        self.assertIn("GIT COLOR ROLES DIFF", out_c.getvalue())
+
+    def test_diff_no_changes_reports_cleanly(self) -> None:
+        """Identical base and current palettes report no changes."""
+        base_p = self._write_palettes(_make_complete_palette(), "base.json")
+        curr_p = self._write_palettes(_make_complete_palette(), "curr.json")
+        args = argparse.Namespace(
+            palettes=curr_p, base=base_p, theme=None, flavor="", prompt=False, colors=False
+        )
+        with patch("sys.stdout", new_callable=StringIO) as out:
+            gc.cmd_diff(args)
+        self.assertIn("No palette role changes detected.", out.getvalue())
 
 
 if __name__ == "__main__":

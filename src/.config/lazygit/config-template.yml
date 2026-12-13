@@ -36,3 +36,10 @@ gui:
 git:
   diffRenderers:
     - command: delta --paging=never --line-numbers --hyperlinks
+
+customCommands:
+  - key: "E"
+    context: "files"
+    description: "Open Diffview merge/diff UI in Neovim"
+    command: "nvim -c DiffviewOpen"
+    output: terminal

@@ -302,6 +302,10 @@ Leader key is `,`.
 | `Ctrl+X` | Toggle fold (one level) |
 | `Ctrl+N Ctrl+N` | Toggle line numbers |
 | `Ctrl+I Ctrl+I` | Toggle indent guides |
+| `,gd` / `,gq` | Diffview: open diff & 3-way merge UI / close |
+| `,gh` / `,gH` | Diffview: current file history / repo commit history |
+| `]x` / `[x` *(Diffview merge)* | Jump to next / previous merge conflict |
+| `,co` / `,ct` / `,cb` / `,ca` / `dx` *(Diffview merge)* | Choose ours / theirs / base / all / none |
 | `w!!` *(command mode)* | Write with sudo |
 
 ---
@@ -359,6 +363,7 @@ Launch with `lg` or `lazygit` (or `g i` from inside Yazi). Press `?` inside Lazy
 | `s` *(Files)* / `Space` *(Stash)* | Stash changes / apply stash |
 | `/` | Filter / search in current panel |
 | `PgUp` / `PgDn` | Scroll diff preview (`git-delta`) up / down |
+| `E` *(Files)* | Open `diffview.nvim` 3-way merge/diff UI in Neovim (`nvim -c DiffviewOpen`) |
 | `q` | Quit |
 
 ---
@@ -419,6 +424,7 @@ Overview of every Git-aware CLI tool and plugin installed across the shell, Yazi
 | Plugin | Trigger | What it does |
 |--------|---------|--------------|
 | **`gitsigns.nvim`** | Automatic | Live Git gutter signs inside open buffers |
+| **`diffview.nvim`** | `,gd` (Neovim) or `E` (Lazygit Files panel) | Syntax-highlighted 3-way merge-conflict resolver (`diff3_mixed`) and file/repo diff history |
 | **`nvim-tree.lua`** | `Ctrl+N` | Git status icons (`✗`, `✓`, `★`, etc.) in the sidebar file tree |
 | **`lualine.nvim`** | Automatic | Current branch and added/modified/removed counts in the statusline |
 
@@ -428,6 +434,7 @@ Overview of every Git-aware CLI tool and plugin installed across the shell, Yazi
 - **Browsing inside a repo** → `git.yazi` marks changed files; `bat.yazi` shows unstaged gutter markers in preview.
 - **Reviewing staged or unstaged diffs in Yazi** → `Alt+G a` / `Alt+G s` (`whatchanged.yazi` + `git-delta`).
 - **Staging, committing, branching, or rebasing** → `g i` (from Yazi) or `lg` (from terminal) → Lazygit.
+- **Resolving merge conflicts with syntax highlighting** → `E` in Lazygit's Files panel (or `,gd` inside Neovim) → `diffview.nvim`.
 
 ---
 
@@ -540,6 +547,18 @@ vim.keymap.set("n", "<leader>hp", gs.preview_hunk)
 vim.keymap.set("n", "<leader>hb", function() gs.blame_line({ full = true }) end)
 vim.keymap.set("n", "<leader>hd", gs.diffthis)
 ```
+
+### diffview.nvim
+
+**[sindrets/diffview.nvim](https://github.com/sindrets/diffview.nvim)** — 3-way merge-conflict UI (`diff3_mixed`: `OURS | THEIRS` above, editable `MERGED` below) and repo/file diff history. Inherits the active Neovim colorscheme and Treesitter highlighting automatically (including native Catppuccin integration).
+
+| Key | Action |
+|-----|--------|
+| `,gd` / `,gq` | Open / close Diffview (`:DiffviewOpen` / `:DiffviewClose`) |
+| `,gh` / `,gH` | Current file history / full repo commit history |
+| `E` *(in Lazygit Files panel)* | Launch `nvim -c DiffviewOpen` directly from `lg` |
+| `]x` / `[x` | Next / previous merge conflict |
+| `,co` / `,ct` / `,cb` / `,ca` / `dx` | Pick ours / theirs / base / all / none |
 
 ---
 

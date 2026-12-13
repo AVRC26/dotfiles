@@ -8,16 +8,19 @@ Actions (exactly one required):
   --show    Visual ANSI swatches from live plugin files
   --palette Print "name hex" pairs for scripting
   --matrix  Unified role matrix from palettes.json (no plugins needed)
+  --audit   Run automated color-science & contrast checks on palettes.json
+  --diff    Show compact before/after swatch diff against a base palettes.json
   --export  (Re)generate palettes.json from live plugins
 
 Options:
-  --theme THEME     Theme name (for --show and --palette)
-  --flavor FLAVOR   Flavor/variant (for --show and --palette)
-  --prompt          With --matrix: show prompt roles only (SEG/FG/OK/ERR/WARN)
-  --colors          With --matrix: show dircolor/git roles only (DC_*/GC_*)
+  --theme THEME     Theme name (for --show, --palette, --matrix, --audit, --diff)
+  --flavor FLAVOR   Flavor/variant (for --show, --palette, --matrix, --audit, --diff)
+  --prompt          With --matrix/--diff: show prompt roles only (SEG/BG/TEXT/FG/OK/ERR/WARN)
+  --colors          With --matrix/--diff: show dircolor/git roles only (DC_*/GC_*)
+  --base REF|PATH   With --diff: git ref (default: HEAD) or base palettes.json path
   --output PATH     With --export: output path (default: next to roles.json)
   --blend           With --export: reshade duplicate accents per flavor (see below)
-  --palettes PATH   With --matrix: path to palettes.json (auto-detected)
+  --palettes PATH   With --matrix/--audit/--diff: path to palettes.json (auto-detected)
   --roles PATH      With --export: path to roles.json (auto-detected)
   --themes-dir PATH Neovim lazy plugins dir (default: ~/.local/share/nvim/lazy)
 
@@ -35,6 +38,11 @@ Examples:
   python3 src/get-colors.py --matrix --theme catppuccin
   python3 src/get-colors.py --matrix --theme catppuccin --flavor mocha
   python3 src/get-colors.py --matrix --theme catppuccin --flavor mocha --prompt
+  python3 src/get-colors.py --audit
+  python3 src/get-colors.py --audit --theme ayu
+  python3 src/get-colors.py --diff
+  python3 src/get-colors.py --diff --colors --theme gruvbox
+  python3 src/get-colors.py --diff --base /tmp/old-palettes.json
   python3 src/get-colors.py --export
   python3 src/get-colors.py --export --blend
   python3 src/get-colors.py --export --output /tmp/palettes-preview.json
@@ -664,74 +672,299 @@ def cmd_palette(args: argparse.Namespace) -> None:
         print(f"{name} {hex_color}")
 
 
-def cmd_matrix(args: argparse.Namespace) -> None:
-    pal_f = args.palettes
-    if not pal_f:
-        script_dir = os.path.dirname(os.path.abspath(__file__))
-        for candidate in [
-            os.path.join(script_dir, ".config/palettes.json"),
-            os.path.join(os.path.expanduser("~"), ".config/palettes.json"),
-        ]:
-            if os.path.exists(candidate):
-                pal_f = candidate
-                break
-    if not pal_f:
-        logger.error("palettes.json not found. Use --palettes PATH to specify.")
-        sys.exit(1)
+_PROMPT_ROLES: tuple[str, ...] = (
+    "SEG0",
+    "SEG1",
+    "SEG2",
+    "SEG3",
+    "SEG4",
+    "SEG5",
+    "SEG6",
+    "BG",
+    "TEXT",
+    "FG",
+    "OK",
+    "ERR",
+    "WARN",
+)
+_DC_ROLES: tuple[str, ...] = (
+    "DC_DIR",
+    "DC_LINK",
+    "DC_EXEC",
+    "DC_SOURCE",
+    "DC_TEXT",
+    "DC_IMAGE",
+    "DC_MEDIA",
+    "DC_ARCHIVE",
+    "DC_DOC",
+    "DC_DIMMED",
+)
+_GC_ROLES: tuple[str, ...] = (
+    "GC_ADDED",
+    "GC_CHANGED",
+    "GC_UNTRACKED",
+    "GC_BRANCH",
+    "GC_REMOTE",
+    "GC_TAG",
+    "GC_OLD",
+    "GC_NEW",
+    "GC_META",
+    "GC_FRAG",
+)
+_FG_CONTRAST_ROLES: tuple[str, ...] = ("TEXT", "OK", "ERR", "WARN", *_DC_ROLES, *_GC_ROLES)
 
+
+def _hex_to_rgb(hex_color: str) -> tuple[int, int, int]:
+    """Convert a validated `#rrggbb` string to an `(r, g, b)` 0-255 tuple.
+
+    Args:
+        hex_color: Six-digit hex color with leading `#`.
+
+    Returns:
+        Tuple of `(red, green, blue)` integer channels.
+    """
+    return int(hex_color[1:3], 16), int(hex_color[3:5], 16), int(hex_color[5:7], 16)
+
+
+def _relative_luminance(hex_color: str) -> float:
+    """Compute WCAG 2.1 relative luminance for a `#rrggbb` color.
+
+    Args:
+        hex_color: Validated `#rrggbb` color string.
+
+    Returns:
+        Relative luminance in `[0.0, 1.0]`.
+    """
+    r, g, b = (c / 255.0 for c in _hex_to_rgb(hex_color))
+
+    def _lin(channel: float) -> float:
+        return channel / 12.92 if channel <= 0.03928 else ((channel + 0.055) / 1.055) ** 2.4
+
+    return 0.2126 * _lin(r) + 0.7152 * _lin(g) + 0.0722 * _lin(b)
+
+
+def _contrast_ratio(hex_a: str, hex_b: str) -> float:
+    """Compute WCAG 2.1 contrast ratio between two `#rrggbb` colors.
+
+    Args:
+        hex_a: First `#rrggbb` color string.
+        hex_b: Second `#rrggbb` color string.
+
+    Returns:
+        Contrast ratio in `[1.0, 21.0]`.
+    """
+    la = _relative_luminance(hex_a)
+    lb = _relative_luminance(hex_b)
+    hi, lo = max(la, lb), min(la, lb)
+    return (hi + 0.05) / (lo + 0.05)
+
+
+def _hue_distance_deg(hex_a: str, hex_b: str) -> float:
+    """Return circular HLS hue distance in degrees (`0.0` to `180.0`).
+
+    Args:
+        hex_a: First `#rrggbb` color string.
+        hex_b: Second `#rrggbb` color string.
+
+    Returns:
+        Shortest angular distance between the two hues in degrees.
+    """
+    ra, ga, ba = (c / 255.0 for c in _hex_to_rgb(hex_a))
+    rb, gb, bb = (c / 255.0 for c in _hex_to_rgb(hex_b))
+    ha = colorsys.rgb_to_hls(ra, ga, ba)[0] * 360.0
+    hb = colorsys.rgb_to_hls(rb, gb, bb)[0] * 360.0
+    diff = abs(ha - hb) % 360.0
+    return min(diff, 360.0 - diff)
+
+
+def _swatch_on_bg(hex_color: str, bg_hex: str) -> str:
+    """Render a 4-char swatch block (` ██ `) painted over `bg_hex`.
+
+    Args:
+        hex_color: Foreground color to preview, or empty/invalid if unresolved.
+        bg_hex: Flavor background color (`#rrggbb`), or empty for terminal default.
+
+    Returns:
+        ANSI-styled 4-visible-column string ending with explicit BG/FG reset (`49;39;0`).
+    """
+    bg_seq = ""
+    if _validate_hex(bg_hex):
+        br, bg_g, bb = _hex_to_rgb(bg_hex)
+        bg_seq = f"\033[48;2;{br};{bg_g};{bb}m"
+    if not _validate_hex(hex_color):
+        return f"{bg_seq}\033[2m ── \033[0m"
+    r, g, b = _hex_to_rgb(hex_color)
+    return f"{bg_seq}\033[38;2;{r};{g};{b}m ██ \033[0m"
+
+
+def _row_ansi_styles(bg_hex: str, text_hex: str) -> tuple[str, str, str, str]:
+    """Compute ANSI sequences for painting an entire table row in a flavor's BG.
+
+    Never emits a mid-row reset (`\\033[0m`) so the background stays seamless
+    across the whole row. On a live TTY, closes with `\\033[0m\\033[K` (reset
+    SGR + Erase-to-End-of-Line) so terminals with BCE never bleed the row's
+    background past the table's right edge; when piped (e.g. `less -R`), emits
+    plain `\\033[0m` so non-SGR escapes are never printed literally.
+
+    Args:
+        bg_hex: Flavor background hex color (`#rrggbb`), or empty.
+        text_hex: Flavor foreground text hex color (`#rrggbb`), or empty.
+
+    Returns:
+        Tuple of `(bg_seq, fg_seq, muted_seq, reset_seq)`.
+    """
+    reset_seq = "\033[0m\033[K" if sys.stdout.isatty() else "\033[0m"
+    if not _validate_hex(bg_hex):
+        return "", "", "\033[2m", reset_seq
+
+    br, bg_g, bb = _hex_to_rgb(bg_hex)
+    bg_seq = f"\033[48;2;{br};{bg_g};{bb}m"
+    is_dark_bg = _relative_luminance(bg_hex) < 0.25
+
+    if _validate_hex(text_hex) and _contrast_ratio(text_hex, bg_hex) >= 3.0:
+        fr, fg_g, fb = _hex_to_rgb(text_hex)
+    elif is_dark_bg:
+        fr, fg_g, fb = (240, 240, 240)
+    else:
+        fr, fg_g, fb = (30, 30, 30)
+    fg_seq = f"\033[38;2;{fr};{fg_g};{fb}m"
+
+    muted_seq = "\033[38;2;150;150;150m" if is_dark_bg else "\033[38;2;110;110;110m"
+    return bg_seq, fg_seq, muted_seq, reset_seq
+
+
+def _diff_cell_inline(old_hex: str, new_hex: str, muted_seq: str, col_width: int) -> str:
+    """Render a compact `--diff` cell (`██|██` when changed, centered `·` when same).
+
+    Designed to sit inside a full-row BG span (emits only FG color switches,
+    never resetting BG mid-row).
+
+    Args:
+        old_hex: Base role hex color (or empty if absent).
+        new_hex: Current role hex color (or empty if absent).
+        muted_seq: ANSI foreground sequence for `|` and `·` on the active row BG.
+        col_width: Target visible width of the column.
+
+    Returns:
+        ANSI-styled string with exact visible width `col_width`.
+    """
+    if old_hex.lower() == new_hex.lower():
+        left_pad = (col_width - 1) // 2
+        right_pad = col_width - 1 - left_pad
+        return f"{' ' * left_pad}{muted_seq}·{' ' * right_pad}"
+
+    def _blk(h: str) -> str:
+        if not _validate_hex(h):
+            return f"{muted_seq}··"
+        r, g, b = _hex_to_rgb(h)
+        return f"\033[38;2;{r};{g};{b}m██"
+
+    left_pad = (col_width - 5) // 2
+    right_pad = max(0, col_width - 5 - left_pad)
+    return f"{' ' * left_pad}{_blk(old_hex)}{muted_seq}|{_blk(new_hex)}{' ' * right_pad}"
+
+
+def _resolve_palettes_path(palettes_arg: str | None) -> str:
+    """Locate `palettes.json` from an explicit path or standard repo/home defaults.
+
+    Args:
+        palettes_arg: Explicit `--palettes` CLI argument, or None to auto-detect.
+
+    Returns:
+        Resolved filesystem path to `palettes.json`.
+    """
+    if palettes_arg:
+        return palettes_arg
+    script_dir = os.path.dirname(os.path.abspath(__file__))
+    for candidate in (
+        os.path.join(script_dir, ".config/palettes.json"),
+        os.path.join(os.path.expanduser("~"), ".config/palettes.json"),
+    ):
+        if os.path.exists(candidate):
+            return candidate
+    logger.error("palettes.json not found. Use --palettes PATH to specify.")
+    sys.exit(1)
+
+
+def _load_palettes_file(path: str) -> dict[str, Any]:
+    """Load and parse a palettes JSON file.
+
+    Args:
+        path: Path to the JSON file.
+
+    Returns:
+        Parsed dictionary mapping theme names to flavor/role definitions.
+    """
     try:
-        with open(pal_f, encoding="utf-8") as f:
-            data = json.load(f)
+        with open(path, encoding="utf-8") as f:
+            raw = json.load(f)
     except (json.JSONDecodeError, OSError) as e:
-        logger.error(f"Cannot load {pal_f}: {e}")
+        logger.error(f"Cannot load {path}: {e}")
         sys.exit(2)
+    if not isinstance(raw, dict):
+        logger.error(f"Invalid palettes format in {path}: expected JSON object")
+        sys.exit(2)
+    return cast(dict[str, Any], raw)
 
-    PROMPT_ROLES = [
-        "SEG0",
-        "SEG1",
-        "SEG2",
-        "SEG3",
-        "SEG4",
-        "SEG5",
-        "SEG6",
-        "BG",
-        "TEXT",
-        "FG",
-        "OK",
-        "ERR",
-        "WARN",
-    ]
-    DC_ROLES = [
-        "DC_DIR",
-        "DC_LINK",
-        "DC_EXEC",
-        "DC_SOURCE",
-        "DC_TEXT",
-        "DC_IMAGE",
-        "DC_MEDIA",
-        "DC_ARCHIVE",
-        "DC_DOC",
-        "DC_DIMMED",
-    ]
-    GC_ROLES = [
-        "GC_ADDED",
-        "GC_CHANGED",
-        "GC_UNTRACKED",
-        "GC_BRANCH",
-        "GC_REMOTE",
-        "GC_TAG",
-        "GC_OLD",
-        "GC_NEW",
-        "GC_META",
-        "GC_FRAG",
-    ]
-    SWATCH_VIS = 10
 
-    def swatch(h: str) -> str:
-        if not h or len(h) != 7:
-            return "\033[2m──\033[0m ·······"
-        r, g, b = int(h[1:3], 16), int(h[3:5], 16), int(h[5:7], 16)
-        return f"\033[38;2;{r};{g};{b}m██\033[0m {h}"
+def _load_base_palettes(base: str, current_path: str) -> dict[str, Any]:
+    """Load the baseline `palettes.json` from a file path or a git ref.
+
+    Args:
+        base: Either a local file path or a git ref (e.g. `HEAD`, `HEAD~1`, `master`).
+        current_path: Path to the current `palettes.json` (used to resolve repo-relative
+            path when `base` is treated as a git ref).
+
+    Returns:
+        Parsed baseline palettes dictionary.
+    """
+    if os.path.isfile(base):
+        return _load_palettes_file(base)
+
+    abs_current = os.path.abspath(current_path)
+    repo_dir = os.path.dirname(abs_current)
+    try:
+        top = subprocess.run(
+            ["git", "-C", repo_dir, "rev-parse", "--show-toplevel"],
+            capture_output=True,
+            text=True,
+            check=True,
+            timeout=10,
+        ).stdout.strip()
+        rel_path = os.path.relpath(abs_current, top).replace(os.sep, "/")
+        res = subprocess.run(
+            ["git", "-C", top, "show", f"{base}:{rel_path}"],
+            capture_output=True,
+            text=True,
+            check=True,
+            timeout=10,
+        )
+        raw = json.loads(res.stdout)
+    except (subprocess.CalledProcessError, subprocess.TimeoutExpired, FileNotFoundError, json.JSONDecodeError) as e:
+        logger.error(f"Cannot load base palettes from '{base}': {e}")
+        sys.exit(2)
+    if not isinstance(raw, dict):
+        logger.error(f"Invalid base palettes format from '{base}': expected JSON object")
+        sys.exit(2)
+    return cast(dict[str, Any], raw)
+
+
+def cmd_matrix(args: argparse.Namespace) -> None:
+    """Print the unified role matrix from `palettes.json` with full-row flavor BG.
+
+    Args:
+        args: Parsed CLI namespace (`palettes`, `theme`, `flavor`, `prompt`, `colors`).
+    """
+    pal_f = _resolve_palettes_path(args.palettes)
+    data = _load_palettes_file(pal_f)
+
+    swatch_vis = 10  # "██" (2) + " " (1) + "#rrggbb" (7)
+
+    def swatch(h: str, fg_seq: str, muted_seq: str) -> str:
+        if not _validate_hex(h):
+            return f"{muted_seq}── ·······"
+        r, g, b = _hex_to_rgb(h)
+        return f"\033[38;2;{r};{g};{b}m██ {fg_seq}{h}"
 
     filter_theme = args.theme or None
     filter_flavor = args.flavor or None
@@ -744,30 +977,285 @@ def cmd_matrix(args: argparse.Namespace) -> None:
         if not filter_flavor or flavor == filter_flavor
     ]
 
-    def print_table(title: str, roles: list[str]) -> None:
+    def print_table(title: str, roles: tuple[str, ...]) -> None:
         if not rows:
             return
-        cw = max(max(len(r) for r in roles) + 1, SWATCH_VIS + 1)
-        pad = cw - SWATCH_VIS
+        cw = max(max(len(r) for r in roles) + 1, swatch_vis + 1)
+        pad = cw - swatch_vis
         fw = max(len(label) for label, _ in rows) + 1
-        bar = "━" * (fw + (3 + cw) * len(roles))
+        bar = "━" * (fw + (3 + cw) * len(roles) + 2)
         print(f"\n{bar}\n  {title}\n{bar}")
         print(f"  {'theme/flavor':<{fw}}" + "".join(f" │ {r:<{cw}}" for r in roles))
         print(f"  {'─' * fw}" + ("─┼─" + "─" * cw) * len(roles))
         for label, res in rows:
-            row = f"{label:<{fw}}" + "".join(
-                f" │ {swatch(res.get(r, ''))}{' ' * pad}" for r in roles
+            bg_seq, fg_seq, muted_seq, reset_seq = _row_ansi_styles(
+                res.get("BG", ""), res.get("TEXT", "")
             )
-            print(f"  {row}")
+            cells = "".join(
+                f" {muted_seq}│ {swatch(res.get(r, ''), fg_seq, muted_seq)}{' ' * pad}"
+                for r in roles
+            )
+            print(f"{bg_seq}  {fg_seq}{label:<{fw}}{cells}{reset_seq}")
         print()
 
     show_prompt = args.prompt or (not args.prompt and not args.colors)
     show_colors = args.colors or (not args.prompt and not args.colors)
     if show_prompt:
-        print_table("PROMPT ROLES  —  SEG0–SEG6  FG  OK  ERR  WARN", PROMPT_ROLES)
+        print_table("PROMPT ROLES  —  SEG0–SEG6  BG  TEXT  FG  OK  ERR  WARN", _PROMPT_ROLES)
     if show_colors:
-        print_table("DIRCOLORS ROLES  —  DC_*", DC_ROLES)
-        print_table("GIT COLOR ROLES  —  GC_*", GC_ROLES)
+        print_table("DIRCOLORS ROLES  —  DC_*", _DC_ROLES)
+        print_table("GIT COLOR ROLES  —  GC_*", _GC_ROLES)
+
+
+def cmd_audit(args: argparse.Namespace) -> None:
+    """Run automated color-science and contrast invariants against `palettes.json`.
+
+    Checks every matching flavor for:
+      1. Unresolved or malformed `#rrggbb` role values (FAIL).
+      2. Sibling-flavor SEG slot drift via `_validate_seg_roles` (FAIL).
+      3. Duplicate `SEG0` accents via `_find_identical_accent_themes` (WARN).
+      4. HLS hue drift > 5° on `--blend` (`*__blend`) entries (FAIL).
+      5. WCAG 2.1 foreground-vs-BG contrast on `TEXT`/`OK`/`ERR`/`WARN`/`DC_*`/`GC_*`
+         (FAIL below 3.0:1 / 2.0:1 for `DC_DIMMED`; WARN below 4.5:1 / 3.0:1).
+
+    Args:
+        args: Parsed CLI namespace (`palettes`, `theme`, `flavor`).
+    """
+    pal_f = _resolve_palettes_path(args.palettes)
+    data = _load_palettes_file(pal_f)
+
+    filter_theme = args.theme or None
+    filter_flavor = args.flavor or None
+
+    filtered: dict[str, Any] = {}
+    for theme in sorted(data):
+        if theme.startswith("_") or not isinstance(data[theme], dict):
+            continue
+        if filter_theme and theme != filter_theme:
+            continue
+        t_body = data[theme]
+        sub: dict[str, Any] = {k: v for k, v in t_body.items() if k.startswith("_")}
+        for flavor in sorted(k for k in t_body if not k.startswith("_") and isinstance(t_body[k], dict)):
+            if filter_flavor and flavor != filter_flavor:
+                continue
+            sub[flavor] = t_body[flavor]
+        if any(not k.startswith("_") for k in sub):
+            filtered[theme] = sub
+
+    all_roles = _PROMPT_ROLES + _DC_ROLES + _GC_ROLES
+    flavors_checked = 0
+    unresolved: list[tuple[str, str]] = []
+    hue_drifts: list[tuple[str, str, float, str, str]] = []
+    contrast_fails: list[tuple[str, str, float, str, str]] = []
+    contrast_warns: list[tuple[str, str, float, str, str]] = []
+
+    for theme, t_body in filtered.items():
+        for flavor in _flavor_names(t_body):
+            fdata = t_body[flavor]
+            palette = {k: v for k, v in fdata.items() if not k.startswith("_")}
+            if not palette:
+                continue
+            flavors_checked += 1
+            label = f"{theme}/{flavor}"
+            resolved = _resolve_roles(t_body, flavor)
+
+            for role in all_roles:
+                val = resolved.get(role, "")
+                if not _validate_hex(val):
+                    unresolved.append((label, role))
+
+            for key, blend_hex in palette.items():
+                if not key.endswith("__blend") or not _validate_hex(blend_hex):
+                    continue
+                base_name = key[: -len("__blend")]
+                base_hex = palette.get(base_name, "")
+                if not _validate_hex(base_hex):
+                    continue
+                r, g, b = (c / 255.0 for c in _hex_to_rgb(base_hex))
+                if colorsys.rgb_to_hls(r, g, b)[2] < 0.05:
+                    continue  # achromatic grey has undefined hue
+                deg = _hue_distance_deg(base_hex, blend_hex)
+                if deg > 5.0:
+                    hue_drifts.append((label, key, deg, base_hex, blend_hex))
+
+            bg_hex = resolved.get("BG", "")
+            if _validate_hex(bg_hex):
+                for role in _FG_CONTRAST_ROLES:
+                    fg_hex = resolved.get(role, "")
+                    if not _validate_hex(fg_hex):
+                        continue
+                    ratio = _contrast_ratio(fg_hex, bg_hex)
+                    fail_min = 2.0 if role == "DC_DIMMED" else 3.0
+                    warn_min = 3.0 if role == "DC_DIMMED" else 4.5
+                    if ratio < fail_min:
+                        contrast_fails.append((label, role, ratio, fg_hex, bg_hex))
+                    elif ratio < warn_min:
+                        contrast_warns.append((label, role, ratio, fg_hex, bg_hex))
+
+    seg_errors = _validate_seg_roles(filtered)
+    dup_accents = _find_identical_accent_themes(filtered)
+
+    print(f"\nPalette Audit — {flavors_checked} flavors ({pal_f})")
+    print("─" * 72)
+
+    def _status(tag: str, ok: bool, warn: bool = False) -> str:
+        if ok:
+            return f"\033[32mPASS\033[0m  {tag}"
+        if warn:
+            return f"\033[33mWARN\033[0m  {tag}"
+        return f"\033[31mFAIL\033[0m  {tag}"
+
+    print(_status(f"Unresolved / invalid roles: {len(unresolved)}", ok=not unresolved))
+    for label, role in unresolved[:15]:
+        print(f"        {label}: {role}")
+    if len(unresolved) > 15:
+        print(f"        ... and {len(unresolved) - 15} more")
+
+    print(_status(f"SEG slot drift: {len(seg_errors)}", ok=not seg_errors))
+    for msg in seg_errors[:10]:
+        print(f"        {msg}")
+
+    dup_count = sum(len(fs) for fs in dup_accents.values())
+    print(
+        _status(
+            f"Duplicate SEG0 flavors: {dup_count}",
+            ok=dup_count == 0,
+            warn=dup_count > 0,
+        )
+    )
+    if dup_accents:
+        summary = ", ".join(f"{t} ({len(fs)})" for t, fs in sorted(dup_accents.items()))
+        print(f"        {summary} — run --export --blend to differentiate")
+
+    print(_status(f"Blend hue drift (>5°): {len(hue_drifts)}", ok=not hue_drifts))
+    for label, key, deg, base_hex, blend_hex in hue_drifts[:10]:
+        print(f"        {label} {key}: {deg:.1f}° ({base_hex} → {blend_hex})")
+
+    contrast_ok = not contrast_fails and not contrast_warns
+    print(
+        _status(
+            f"WCAG contrast vs BG: {len(contrast_fails)} fail, {len(contrast_warns)} warn",
+            ok=contrast_ok,
+            warn=not contrast_fails and bool(contrast_warns),
+        )
+    )
+    if contrast_fails:
+        print("        Failing (<3.0:1 normal, <2.0:1 DC_DIMMED):")
+        for label, role, ratio, fg_hex, bg_hex in sorted(contrast_fails, key=lambda x: x[2])[:20]:
+            print(
+                f"          {_swatch_on_bg(fg_hex, bg_hex)} {label:<28} {role:<13} "
+                f"{ratio:4.2f}:1 ({fg_hex} on {bg_hex})"
+            )
+        if len(contrast_fails) > 20:
+            print(f"          ... and {len(contrast_fails) - 20} more")
+
+    hard_failures = bool(unresolved or seg_errors or hue_drifts or contrast_fails)
+    print("─" * 72)
+    if hard_failures:
+        print("\033[31mAUDIT FAILED\033[0m\n")
+        sys.exit(1)
+    print("\033[32mAUDIT PASSED\033[0m\n")
+
+
+def cmd_diff(args: argparse.Namespace) -> None:
+    """Display a compact before/after swatch diff against a base `palettes.json`.
+
+    Uses the same columns as `--matrix`, hides hex text, renders changed cells
+    as ` ██|██ ` painted on the flavor's own `BG`, and renders unchanged cells
+    as a centered dim `·`. Completely unchanged flavors are omitted per table.
+
+    Args:
+        args: Parsed CLI namespace (`palettes`, `base`, `theme`, `flavor`, `prompt`, `colors`).
+    """
+    pal_f = _resolve_palettes_path(args.palettes)
+    curr_data = _load_palettes_file(pal_f)
+    base_data = _load_base_palettes(args.base, pal_f)
+
+    filter_theme = args.theme or None
+    filter_flavor = args.flavor or None
+
+    all_themes = sorted(
+        {
+            t
+            for d in (base_data, curr_data)
+            for t in d
+            if not t.startswith("_") and isinstance(d[t], dict)
+            if not filter_theme or t == filter_theme
+        }
+    )
+
+    pairs: list[tuple[str, dict[str, str], dict[str, str]]] = []
+    for theme in all_themes:
+        base_t = base_data.get(theme, {}) if isinstance(base_data.get(theme), dict) else {}
+        curr_t = curr_data.get(theme, {}) if isinstance(curr_data.get(theme), dict) else {}
+        flavors = sorted(
+            {
+                f
+                for t_dict in (base_t, curr_t)
+                for f in t_dict
+                if not f.startswith("_") and isinstance(t_dict[f], dict)
+                if not filter_flavor or f == filter_flavor
+            }
+        )
+        for flavor in flavors:
+            old_res = _resolve_roles(base_t, flavor) if flavor in base_t else {}
+            new_res = _resolve_roles(curr_t, flavor) if flavor in curr_t else {}
+            pairs.append((f"{theme}/{flavor}", old_res, new_res))
+
+    print(f"\nDiff: {args.base} → {pal_f}  (\033[2mold|new on flavor BG, · = unchanged\033[0m)")
+
+    total_changed_cells = 0
+
+    def print_diff_table(title: str, roles: tuple[str, ...]) -> int:
+        changed_rows: list[tuple[str, dict[str, str], dict[str, str], int]] = []
+        for label, old_res, new_res in pairs:
+            diffs = sum(
+                1 for r in roles if old_res.get(r, "").lower() != new_res.get(r, "").lower()
+            )
+            if diffs > 0:
+                changed_rows.append((label, old_res, new_res, diffs))
+
+        unchanged_count = len(pairs) - len(changed_rows)
+        if not changed_rows:
+            print(f"\n  {title}: no changes ({unchanged_count} flavors unchanged)")
+            return 0
+
+        cw = max(max(len(r) for r in roles) + 1, 7)  # "██|██" (5) + padding
+        fw = max(len(label) for label, _, _, _ in changed_rows) + 1
+        bar = "━" * (fw + (3 + cw) * len(roles) + 2)
+        print(f"\n{bar}\n  {title}\n{bar}")
+        print(f"  {'theme/flavor':<{fw}}" + "".join(f" │ {r:<{cw}}" for r in roles))
+        print(f"  {'─' * fw}" + ("─┼─" + "─" * cw) * len(roles))
+        table_cells = 0
+        for label, old_res, new_res, diffs in changed_rows:
+            table_cells += diffs
+            bg_hex = new_res.get("BG") or old_res.get("BG", "")
+            text_hex = new_res.get("TEXT") or old_res.get("TEXT", "")
+            bg_seq, fg_seq, muted_seq, reset_seq = _row_ansi_styles(bg_hex, text_hex)
+            cells = "".join(
+                f" {muted_seq}│ {_diff_cell_inline(old_res.get(r, ''), new_res.get(r, ''), muted_seq, cw)}"
+                for r in roles
+            )
+            print(f"{bg_seq}  {fg_seq}{label:<{fw}}{cells}{reset_seq}")
+        print(
+            f"\n  Changed: {len(changed_rows)} flavors, {table_cells} cells | "
+            f"Unchanged: {unchanged_count} flavors"
+        )
+        return table_cells
+
+    show_prompt = args.prompt or (not args.prompt and not args.colors)
+    show_colors = args.colors or (not args.prompt and not args.colors)
+    if show_prompt:
+        total_changed_cells += print_diff_table(
+            "PROMPT ROLES DIFF  —  SEG0–SEG6  BG  TEXT  FG  OK  ERR  WARN", _PROMPT_ROLES
+        )
+    if show_colors:
+        total_changed_cells += print_diff_table("DIRCOLORS ROLES DIFF  —  DC_*", _DC_ROLES)
+        total_changed_cells += print_diff_table("GIT COLOR ROLES DIFF  —  GC_*", _GC_ROLES)
+
+    if total_changed_cells == 0:
+        print("\nNo palette role changes detected.")
+    print()
 
 
 def _resolve_roles(theme_data: dict[str, Any], flavor: str) -> dict[str, str]:
@@ -2023,38 +2511,57 @@ def main() -> None:
         "--matrix", action="store_true", help="Print unified role matrix from palettes.json"
     )
     actions.add_argument(
+        "--audit",
+        action="store_true",
+        help="Run automated color-science & contrast checks on palettes.json",
+    )
+    actions.add_argument(
+        "--diff",
+        action="store_true",
+        help="Show compact before/after swatch diff against a base palettes.json",
+    )
+    actions.add_argument(
         "--export", action="store_true", help="(Re)generate palettes.json from live plugins"
     )
 
-    # ── --show / --palette args ────────────────────────────────────────────────
+    # ── --show / --palette / --matrix / --audit / --diff args ──────────────────
     parser.add_argument(
         "--theme",
         choices=KNOWN_THEMES,
         metavar="THEME",
-        help=f"Filter by theme (--show, --palette, --matrix). One of: {', '.join(KNOWN_THEMES)}",
+        help=(
+            "Filter by theme (--show, --palette, --matrix, --audit, --diff). "
+            f"One of: {', '.join(KNOWN_THEMES)}"
+        ),
     )
     parser.add_argument(
         "--flavor",
         default="",
         metavar="FLAVOR",
-        help="Filter by flavor/variant (--show, --palette, --matrix)",
+        help="Filter by flavor/variant (--show, --palette, --matrix, --audit, --diff)",
     )
 
-    # ── --matrix args ──────────────────────────────────────────────────────────
+    # ── --matrix / --audit / --diff args ───────────────────────────────────────
     parser.add_argument(
         "--prompt",
         action="store_true",
-        help="With --matrix: show prompt roles only (SEG0–SEG6, FG, OK, ERR, WARN)",
+        help="With --matrix/--diff: show prompt roles only (SEG0–SEG6, BG, TEXT, FG, OK, ERR, WARN)",
     )
     parser.add_argument(
         "--colors",
         action="store_true",
-        help="With --matrix: show dircolor/git roles only (DC_*/GC_*)",
+        help="With --matrix/--diff: show dircolor/git roles only (DC_*/GC_*)",
     )
     parser.add_argument(
         "--palettes",
         metavar="PATH",
-        help="With --matrix: path to palettes.json (auto-detected if omitted)",
+        help="With --matrix/--audit/--diff: path to palettes.json (auto-detected if omitted)",
+    )
+    parser.add_argument(
+        "--base",
+        default="HEAD",
+        metavar="REF_OR_PATH",
+        help="With --diff: baseline git ref (default: HEAD) or palettes.json file path",
     )
 
     # ── --export args ──────────────────────────────────────────────────────────
@@ -2091,6 +2598,10 @@ def main() -> None:
         cmd_palette(args)
     elif args.matrix:
         cmd_matrix(args)
+    elif args.audit:
+        cmd_audit(args)
+    elif args.diff:
+        cmd_diff(args)
     elif args.export:
         cmd_export(args)
 

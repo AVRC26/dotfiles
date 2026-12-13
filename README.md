@@ -119,7 +119,7 @@ For **MobaXterm**, **macOS**, and detailed font setup see [src/README.md — Ter
 
 | Tool | Purpose |
 |------|---------|
-| **Neovim 0.12+** | Editor — lazy.nvim, nvim-treesitter (`main`), Telescope, nvim-tree, lualine, bufferline, gitsigns |
+| **Neovim 0.12+** | Editor — lazy.nvim, nvim-treesitter (`main`), Telescope, nvim-tree, lualine, bufferline, gitsigns, diffview |
 | **Starship** | Cross-shell prompt — git, Python, Node, K8s context, system stats |
 | **Yazi** | Terminal file manager (`ly` cd-on-exit wrapper) — plugins including `bat`, `git`, `repo-status`, `whatchanged`, `lazygit`, `starship`, `toggle-pane`, `smart-enter`, `vertical-layout` |
 | **Lazygit** | Interactive Git TUI (`lg`) with `git-delta` side-by-side diffs |
@@ -217,7 +217,7 @@ Get-ChildItem -Force C:\Users\avrc26\ | Where-Object { $_.PSIsContainer } | ForE
 
 **Starship prompts** — [dracula](https://github.com/starship/starship/discussions/1107#discussioncomment-11130385) · [moir](https://github.com/starship/starship/discussions/1107#discussioncomment-11890875) · [nerd-font](https://starship.rs/presets/nerd-font) · [pills](https://github.com/TaouMou/starship-presets) · [powerline](https://starship.rs/presets/plain-text-symbols) · [sanmue](https://gist.github.com/sanmue/e04657a7ca37841c8e97e7fdf0dd6a5c) · [seeker](https://github.com/starship/starship/discussions/1107#discussioncomment-13575853) · [sepan](https://gitlab.com/sjsepan/sjsepan.powerline)
 
-**Neovim** — [bufferline.nvim](https://github.com/akinsho/bufferline.nvim) · [gitsigns.nvim](https://github.com/lewis6991/gitsigns.nvim) · [indent-blankline.nvim](https://github.com/lukas-reineke/indent-blankline.nvim) · [lazy.nvim](https://github.com/folke/lazy.nvim) · [lualine.nvim](https://github.com/nvim-lualine/lualine.nvim) · [nvim-tree](https://github.com/nvim-tree/nvim-tree.lua) · [nvim-treesitter](https://github.com/nvim-treesitter/nvim-treesitter) · [nvim-web-devicons](https://github.com/nvim-tree/nvim-web-devicons) · [plenary.nvim](https://github.com/nvim-lua/plenary.nvim) · [Telescope](https://github.com/nvim-telescope/telescope.nvim)
+**Neovim** — [bufferline.nvim](https://github.com/akinsho/bufferline.nvim) · [diffview.nvim](https://github.com/sindrets/diffview.nvim) · [gitsigns.nvim](https://github.com/lewis6991/gitsigns.nvim) · [indent-blankline.nvim](https://github.com/lukas-reineke/indent-blankline.nvim) · [lazy.nvim](https://github.com/folke/lazy.nvim) · [lualine.nvim](https://github.com/nvim-lualine/lualine.nvim) · [nvim-tree](https://github.com/nvim-tree/nvim-tree.lua) · [nvim-treesitter](https://github.com/nvim-treesitter/nvim-treesitter) · [nvim-web-devicons](https://github.com/nvim-tree/nvim-web-devicons) · [plenary.nvim](https://github.com/nvim-lua/plenary.nvim) · [Telescope](https://github.com/nvim-telescope/telescope.nvim)
 
 **CLI** — [bat](https://github.com/sharkdp/bat) · [delta](https://github.com/dandavison/delta) · [eza](https://github.com/eza-community/eza) · [fzf](https://github.com/junegunn/fzf) · [lazygit](https://github.com/jesseduffield/lazygit) · [Neovim](https://github.com/neovim/neovim) · [ripgrep](https://github.com/BurntSushi/ripgrep) · [Starship](https://github.com/starship/starship) · [tree-sitter](https://github.com/tree-sitter/tree-sitter) · [Yazi](https://github.com/sxyazi/yazi)
 
