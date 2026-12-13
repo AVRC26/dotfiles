@@ -135,7 +135,7 @@ Defaults only apply on first install. Override with `--theme`, `--flavor`, `--st
 Eight prompt layouts are available. All use the same theme color palette — only the visual structure differs. The active template is saved in `~/.config/dotfiles-starship-template` and used by every future `set-theme` call.
 
 All templates carry a stats line above the main prompt line: `$shell`/`$sudo`/`$shlvl`/`$env_var`
-first, then RAM / 1-min CPU load average / disk `/` usage % / `$cmd_duration`, then
+first, then RAM / normalized 1-min CPU load % (`load1 / nproc × 100%`) / disk `/` usage % / `$cmd_duration`, then
 `$battery`/`$status`/`$jobs` last — network usage is deferred, not yet shown.
 
 | Template | Description | Best for |
@@ -204,7 +204,7 @@ starship.toml  .dircolors  git/theme.conf
 
 **`roles.json`** — checked into the repo at `src/.config/roles.json`. Maps semantic roles (`SEG0`, `DC_DIR`, `GC_ADDED`, …) to palette color names (`accent1`, `blue`, …) for each theme. This is the "design intent" — which color in the palette plays which visual role. Edited by hand when adding or tuning a theme.
 
-**`set-theme`** — defined in `.bashrc`. Reads both files, resolves names→hex, and renders three output files in one Python call:
+**`set-theme`** — defined in `.bashrc`. Reads both files, resolves names→hex, and renders all configured theme targets in one Python call:
 
 | Template | Output | Color format |
 |----------|--------|--------------|
@@ -215,6 +215,7 @@ starship.toml  .dircolors  git/theme.conf
 | `~/.config/yazi/theme-template.toml` | `~/.config/yazi/theme.toml` + `~/.config/yazi/starship.toml` | hex `"#rrggbb"` (1-line Starship derived from active template) |
 | `~/.config/bat/theme-template.tmTheme` | `~/.config/bat/themes/dotfiles-<theme>-<flavor>.tmTheme` + `bat/config` + `yazi/bat-theme.lua` | TextMate XML hex `#rrggbb` |
 | `~/.config/eza/theme-template.yml` | `~/.config/eza/theme.yml` | YAML hex `"#rrggbb"` |
+| *(derived from roles)* | `~/.config/osc-palette.sh` | live OSC 4/10/11/12 terminal bg/fg/cursor + 16 ANSI colors |
 
 The separator glyph (`{{SEP_TRANS}}`, U+E0B0) and prompt character (`{{PROMPT_CHAR}}`, `|` for user / `_` for root) are injected automatically. The active template is read from `~/.config/dotfiles-starship-template`.
 
@@ -250,9 +251,10 @@ repo/
         ├── yazi/
         │   ├── yazi.toml          ← yazi main config (`mtime` linemode, `1:3:4` ratio, git/repo-status fetchers, whatchanged/bat previewers)
         │   ├── keymap.toml        ← yazi plugin keybindings
-        │   ├── init.lua           ← yazi plugin setup + bat-theme.lua & starship.toml loader
+        │   ├── init.lua           ← yazi plugin setup, `Entity:icon()` row-color inheritance (matches `eza`), `bat-theme.lua` & `starship.toml` loader
         │   ├── delta-wrapper.sh   ← strips --no-gitconfig for whatchanged.yazi so delta uses active theme
-        │   └── theme-template.toml ← yazi UI + filetype color template
+        │   ├── theme-template.toml ← yazi UI + filetype color template
+        │   └── plugins/vertical-layout.yazi/main.lua ← auto-vertical (< 100 cols) + `Alt+v` layout toggle
         ├── bat/
         │   └── theme-template.tmTheme ← TextMate XML template for bat + bat.yazi
         ├── eza/
@@ -291,10 +293,11 @@ deployed to ~/.config/
 ├── bat/
 │   ├── theme-template.tmTheme     ← copied from repo at install
 │   ├── config                     ← rendered by set-theme (--theme + --decorations=always)
-│   └── themes/dotfiles-*.tmTheme  ← rendered by set-theme + compiled via bat cache --build
+│   └── themes/dotfiles-*.tmTheme  ← rendered for unbundled themes + compiled via background bat cache --build
 ├── eza/
 │   ├── theme-template.yml         ← copied from repo at install
 │   └── theme.yml                  ← rendered by set-theme
+├── osc-palette.sh                 ← rendered OSC 4/10/11/12 script sourced by .bashrc
 └── nvim/
     └── theme.lua                  ← written by set-theme, read by init.lua
 
@@ -305,7 +308,7 @@ deployed to ~/.config/
 
 ## Color roles reference
 
-Each role key lives under `"_roles"` in `roles.json`. `render-theme.py` resolves the role name → palette color name → hex value and substitutes it into the relevant template. There are four output targets:
+Each role key lives under `"_roles"` in `roles.json`. `render-theme.py` resolves the role name → palette color name → hex value and substitutes it into the relevant template. Output targets:
 
 | Target | Format | Template file |
 |--------|--------|--------------|
@@ -317,6 +320,7 @@ Each role key lives under `"_roles"` in `roles.json`. `render-theme.py` resolves
 | `yazi/theme.toml` | hex + blended surface + contrast fg | `yazi/theme-template.toml` |
 | `bat/themes/dotfiles-<theme>-<flavor>.tmTheme` | TextMate XML hex | `bat/theme-template.tmTheme` |
 | `eza/theme.yml` | YAML hex | `eza/theme-template.yml` |
+| `osc-palette.sh` | OSC 4/10/11/12 shell script | *(computed from roles)* |
 
 ### Starship prompt roles → `{{COLOR_*}}`
 
@@ -393,10 +397,11 @@ These are **not** stored in `roles.json` — `render-theme.py` derives them auto
 `lazygit`, `yazi`, `bat` (including `bat.yazi` previews), and `eza` require **no extra keys in `roles.json`**. Adding a new theme's standard `BG`/`TEXT`/`FG`/`SEG0`–`SEG6`/`OK`/`WARN`/`ERR`/`DC_*`/`GC_*` roles automatically themes all four on every `set-theme`:
 
 - **Lazygit (`config-template.yml` → `lazygit/config.yml`):** Borders (`GC_BRANCH`/`DC_DIMMED`/`WARN`), blended selection backgrounds (`GC_BRANCH`/`TEXT` over `BG`), unstaged color (`GC_OLD`), contrast-picked chip text (`_contrast_fg`), and `git.diffRenderers` using `delta`.
-- **Yazi (`theme-template.toml` → `yazi/theme.toml` + `yazi/starship.toml`):** `[mgr]`, `[indicator]`, `[tabs]`, `[mode]`, `[status]`, dialogs (`[which]`, `[confirm]`, `[spot]`, `[notify]`, `[pick]`, `[input]`, `[cmp]`, `[tasks]`, `[help]`), and `[filetype]` rules matching `DC_*` dircolors 1:1. Accent pill foregrounds (`YZ_ON_ACCENT`/`OK`/`WARN`/`ERR`) are chosen automatically via WCAG 2.1 `_contrast_fg()` between the theme's own `FG` and `TEXT`. `yazi/starship.toml` is automatically derived from the active Starship template (Row 2 only, `add_newline = false`) for `starship.yazi`.
-- **bat, `bat.yazi` & `git-delta` syntax sync (`theme-template.tmTheme` → `bat/themes/dotfiles-<theme>-<flavor>.tmTheme`):** Uses the official built-in `bat`/`delta` theme directly when `_delta.syntax_theme` is bundled (`catppuccin`, `gruvbox`, `monokai`); for all other themes (`tokyonight`, `kanagawa`, `flexoki`, `ayu`, `bamboo`, `bearded`, `oasis`, `onedarkpro`), generates `dotfiles-<theme>-<flavor>.tmTheme` from `BG`, `TEXT`, `DC_DIMMED`, `SEG0`–`SEG5`, `OK`, `WARN`, `ERR` and wires it into `bat/config` (`--decorations=always`), `yazi/bat-theme.lua`, and `git-delta` (`DELTA_SYNTAX_THEME`). Stale `dotfiles-*.tmTheme` files are pruned and `bat cache --build` rebuilds the cache on every `set-theme`.
+- **Yazi (`theme-template.toml` → `yazi/theme.toml` + `yazi/starship.toml`):** `[mgr]`, `[indicator]`, `[tabs]`, `[mode]`, `[status]`, dialogs (`[which]`, `[confirm]`, `[spot]`, `[notify]`, `[pick]`, `[input]`, `[cmp]`, `[tasks]`, `[help]`), and `[filetype]` rules matching `dircolors-template` (`DC_*`) 1:1. `Entity:icon()` in `init.lua` inherits each row's `[filetype]` color (matching `eza`), and `[indicator].current` uses a subtle tinted `YZ_SEL_BG` so rows keep their filetype colors. Accent pill foregrounds (`YZ_ON_ACCENT`/`OK`/`WARN`/`ERR`) are chosen automatically via WCAG 2.1 `_contrast_fg()` between the theme's own `FG` and `TEXT`. `yazi/starship.toml` is automatically derived from the active Starship template (Row 2 only, `$fill` replaced with `" "` so `starship.yazi` never overflows, `add_newline = false`).
+- **bat, `bat.yazi` & `git-delta` syntax sync (`theme-template.tmTheme` → `bat/themes/dotfiles-<theme>-<flavor>.tmTheme`):** Uses the official built-in `bat`/`delta` theme directly when `_delta.syntax_theme` is bundled (`catppuccin`, `gruvbox`, `monokai`); for all other themes (`tokyonight`, `kanagawa`, `flexoki`, `ayu`, `bamboo`, `bearded`, `oasis`, `onedarkpro`), generates `dotfiles-<theme>-<flavor>.tmTheme` from `BG`, `TEXT`, `DC_DIMMED`, `SEG0`–`SEG5`, `OK`, `WARN`, `ERR` and wires it into `bat/config` (`--decorations=always`), `yazi/bat-theme.lua`, and `git-delta` (`DELTA_SYNTAX_THEME`). Stale `dotfiles-*.tmTheme` files are pruned; `set-theme` skips `bat cache --build` on built-in themes (removing stale `themes.bin`) and runs it in the background when a custom `.tmTheme` is generated.
 - **eza (`theme-template.yml` → `eza/theme.yml`):** Maps `filekinds`, `perms`, `size`, `users`, `links`, `git`, and `git_repo` directly from `DC_*`, `GC_*`, `TEXT`, `OK`, `WARN`, `ERR`.
-- **Live OSC 4/10/11/12 terminal sync (`~/.config/osc-palette.sh`):** Generated by `render-theme.py` (`--osc-output`) and sourced by `.bashrc` on shell startup and `set-theme`, pushing `BG` (OSC 11), `TEXT` (OSC 10), cursor (OSC 12), and ANSI slots `0`–`15` (OSC 4, with WCAG contrast guard on slot 8) to any OSC-capable terminal (Termius, Alacritty, WezTerm, Kitty, Ghostty, Tabby, Windows Terminal, iTerm2) — giving Lazygit, Yazi, `bat`, and `git-delta` the active flavor's exact background and ANSI palette over SSH.
+- **Live OSC 4/10/11/12 terminal sync (`~/.config/osc-palette.sh`):** Generated by `render-theme.py` (`--osc-output`) and sourced by `.bashrc` on shell startup, `set-theme`, and cross-terminal `PROMPT_COMMAND` mtime sync, pushing `BG` (OSC 11), `TEXT` (OSC 10), cursor (OSC 12), and ANSI slots `0`–`15` (OSC 4) to any OSC-capable terminal (Termius, Alacritty, WezTerm, Kitty, Ghostty, Tabby, Windows Terminal, iTerm2) — giving Lazygit, Yazi, `bat`, and `git-delta` the active flavor's exact background and ANSI palette over SSH.
+- **WCAG 2.1 contrast floor (`_ensure_contrast()`):** Because live OSC 11 sets the real flavor `BG`, `render-theme.py` applies a hue-preserving lightness floor to `DC_*` dircolors, `eza`, Yazi, and OSC ANSI foreground roles (`>= 4.5:1` for normal text, `>= 3.0:1` for `DC_DIMMED`/`BORDER`/`ANSI_8`). Colors that already meet the floor (such as `catppuccin/mocha`) remain byte-for-byte untouched; soft light-theme pastels or dark accents are nudged in lightness only so every theme keeps its signature hue while staying legible.
 
 ### Accent-blend export option
 
@@ -410,9 +415,9 @@ The dedup also chains correctly: if an *earlier* flavor's blend result happens t
 
 Every flavor `--blend` looks at (any flavor with a valid `BG` and `SEG0`) gets a `"_blended": true|false` flag written directly into its entry in `palettes.json` — `true` if it was reshaded, `false` if it was left as the canonical/untouched holder of its color. This makes the outcome directly inspectable from the JSON without recomputing which flavors collided.
 
-Each accent's hue and saturation are never touched — only *lightness* changes, ranked by each flavor's own `BG` lightness *relative to the theme's own min/max* (not `BG`'s absolute lightness — themes like `oasis` cluster every `BG` in a narrow near-black range, so a fixed weight-toward-absolute-lightness barely moves the needle) and mapped onto a fixed target lightness range (`_ACCENT_LIGHTNESS_RANGE = (0.35, 0.75)` in `get-colors.py`). Two earlier approaches were tried and rejected: a plain RGB blend toward `BG` mostly just dimmed the accent uniformly, and rotating the accent's *hue* toward `BG`'s hue gave real per-flavor spread but visibly drifted colors across hue families (e.g. a blue accent shifting toward pink/purple) — both defeat the point of a theme's identity color staying recognizable. Without `--blend`, `--export` still detects and warns about which flavors would be affected but leaves `palettes.json` unchanged (non-breaking default).
+Each accent's hue and saturation are never touched — only *lightness* changes, ranked **inversely** by each flavor's own `BG` lightness *relative to the theme's own min/max* (darker `BG` → brighter accent, lighter `BG` → deeper accent, mapped across `_ACCENT_LIGHTNESS_RANGE = (0.35, 0.75)` in `get-colors.py`) and clamped by WCAG 2.1 contrast against that flavor's `BG` (`>= 4.5:1` for normal accents, `>= 3.0:1` for `DC_DIMMED`). Two earlier approaches were tried and rejected: a plain RGB blend toward `BG` mostly just dimmed the accent uniformly, and rotating the accent's *hue* toward `BG`'s hue gave real per-flavor spread but visibly drifted colors across hue families (e.g. a blue accent shifting toward pink/purple) — both defeat the point of a theme's identity color staying recognizable. Without `--blend`, `--export` still detects and warns about which flavors would be affected but leaves `palettes.json` unchanged (non-breaking default).
 
-This is export-time-only computation — `render-theme.py`'s apply-time lookup stays exactly as simple as it is today (pure name→hex lookup, zero computation), per this project's apply-time invariant. See [Color selection philosophy](#color-selection-philosophy) for the manual alternative and [Managing palettes.json](#managing-palettesjson) for the command.
+When hand-picking roles in `roles.json`, avoid assigning background, border, or diff-tint tokens (e.g. `panel_border`, `black`, `diff_add`, `blue7`) to foreground roles (`DC_*`, `GC_*`, `SEG*`) — prefer real foreground palette tokens with clear contrast against `BG`. See [Color selection philosophy](#color-selection-philosophy) for the manual alternative and [Managing palettes.json](#managing-palettesjson) for the command.
 
 ### Accent Ranking — objective per-color usage
 
@@ -1059,7 +1064,7 @@ python3 src/preview-themes.py --prompt --starship-template pills
 
 | Flag | What it shows | On by default? |
 |------|--------------|----------------|
-| `--dir-colors` | `ls -lhA` listing with theme dircolors applied | Yes |
+| `--dir-colors` | `eza -la` listing with theme `eza` + dircolors applied (fallback: `ls -lhA`) | Yes |
 | `--git-status` | Sample git repo: staged / unstaged / untracked files | Yes |
 | `--git-diff` | Sample Python diff rendered by delta with theme colors | Yes |
 | `--prompt` | Starship prompt rendered via PTY (or subprocess fallback) | Yes |
@@ -1093,6 +1098,16 @@ Requires: nvim installed, dotfiles installed (`~/.config/nvim/init.lua` present)
 
 `src/get-colors.py` reads palette data directly from installed Neovim lazy plugins (`~/.local/share/nvim/lazy/` by default). Override with `--themes-dir PATH` or `SHOW_COLORS_THEMES_DIR=/path/to/lazy`.
 
+### When to run what
+
+| Command | When to run | What it does |
+|---|---|---|
+| `python3 src/get-colors.py --show [--theme T] [--flavor F]` | Browsing or adding a theme | Prints live ANSI color swatches for raw plugin palette entries |
+| `python3 src/get-colors.py --palette --theme T --flavor F` | Checking exact token names for `roles.json` | Prints `name #hex` pairs for scripting or verification |
+| `python3 src/get-colors.py --matrix [--prompt \| --colors] [--theme T]` | Auditing role assignments across flavors (no plugins needed) | Prints resolved `SEG*` / `DC_*` / `GC_*` colors from committed `palettes.json` |
+| `python3 src/get-colors.py --export` | Inspecting raw plugin palettes without modifying duplicate flavors | Regenerates `palettes.json`, `COLORS.md`, and `.assets/swatches/*.png` (warns on duplicate accents) |
+| `python3 src/get-colors.py --export --blend` | **Standard export before committing** after editing `roles.json` or updating plugins | Regenerates `palettes.json`, `COLORS.md`, and `.assets/swatches/*.png`, plus inversely reshades duplicate-accent flavors by `BG` lightness with WCAG contrast clamping |
+
 ```bash
 # Visual display — live ANSI swatches, one color block per palette entry
 python3 src/get-colors.py --show                                        # all themes
@@ -1115,8 +1130,9 @@ python3 src/get-colors.py --palette --theme monokai --flavor spectrum
 python3 src/get-colors.py --palette --theme kanagawa --flavor dragon
 python3 src/get-colors.py --palette --theme gruvbox --flavor dark
 
-# Generate/refresh palettes.json from installed plugins
-python3 src/get-colors.py --export                               # auto-detects output path
+# Generate/refresh palettes.json + COLORS.md + swatches from installed plugins
+python3 src/get-colors.py --export                                      # raw export (warns on duplicate accents)
+python3 src/get-colors.py --export --blend                              # standard export with WCAG-clamped accent blend
 python3 src/get-colors.py --export --output /tmp/palettes-preview.json
 ```
 
@@ -1130,11 +1146,11 @@ python3 src/get-colors.py --export --output /tmp/palettes-preview.json
 | `--matrix --theme NAME` | same as above, filtered | One theme, all its flavors |
 | `--matrix --theme NAME --flavor NAME` | same as above, filtered | Single flavor only |
 
-**`--export`**:
+**`--export` (`--blend`)**:
 1. Locates `roles.json` (sibling `.config/` → `~/.config/roles.json`)
-2. Calls `palette <theme> <flavor>` for every known flavor (no subprocess — pure Python)
-3. Merges palette hex values with the existing `_roles`/`_nvim` structure
-4. Writes `palettes.json` next to `roles.json` (or the path you specify with `--output`)
+2. Calls `palette <theme> <flavor>` for every known flavor
+3. Merges palette hex values with the existing `_roles`/`_nvim` structure (and with `--blend`, reshades duplicate-accent flavors inversely by `BG` lightness)
+4. Writes `palettes.json` next to `roles.json` (or `--output`), plus `src/COLORS.md` (with Accent Ranking via headless Neovim) and `src/.assets/swatches/*.png`
 
 | Subcommand | Needs plugins |
 |------------|--------------|

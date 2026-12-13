@@ -1,8 +1,13 @@
 {
     "monokai": {
         "_default_flavor": "spectrum",
-        "_delta": { "syntax_theme": "Monokai Extended" },
-        "_nvim": { "theme": "monokai-pro", "variant_key": "monokai_filter" },
+        "_delta": {
+            "syntax_theme": "Monokai Extended"
+        },
+        "_nvim": {
+            "theme": "monokai-pro",
+            "variant_key": "monokai_filter"
+        },
         "_roles": {
             "BG": "background",
             "TEXT": "text",
@@ -43,7 +48,10 @@
     },
     "catppuccin": {
         "_default_flavor": "mocha",
-        "_nvim": { "theme": "catppuccin", "variant_key": "catppuccin_flavour" },
+        "_nvim": {
+            "theme": "catppuccin",
+            "variant_key": "catppuccin_flavour"
+        },
         "_roles": {
             "BG": "base",
             "TEXT": "text",
@@ -73,7 +81,9 @@
             "DC_DIR": "sky"
         },
         "frappe": {
-            "_delta": { "syntax_theme": "Catppuccin Frappe" },
+            "_delta": {
+                "syntax_theme": "Catppuccin Frappe"
+            },
             "_roles": {
                 "SEG": [
                     "maroon",
@@ -106,7 +116,9 @@
             }
         },
         "latte": {
-            "_delta": { "syntax_theme": "Catppuccin Latte" },
+            "_delta": {
+                "syntax_theme": "Catppuccin Latte"
+            },
             "_roles": {
                 "SEG": [
                     "red",
@@ -123,7 +135,9 @@
             }
         },
         "macchiato": {
-            "_delta": { "syntax_theme": "Catppuccin Macchiato" },
+            "_delta": {
+                "syntax_theme": "Catppuccin Macchiato"
+            },
             "_roles": {
                 "SEG": [
                     "red",
@@ -149,7 +163,9 @@
             }
         },
         "mocha": {
-            "_delta": { "syntax_theme": "Catppuccin Mocha" },
+            "_delta": {
+                "syntax_theme": "Catppuccin Mocha"
+            },
             "_roles": {
                 "SEG": [
                     "red",
@@ -165,9 +181,14 @@
     },
     "kanagawa": {
         "_default_flavor": "wave",
-        "_nvim": { "theme": "kanagawa", "variant_key": "kanagawa_variant" },
+        "_nvim": {
+            "theme": "kanagawa",
+            "variant_key": "kanagawa_variant"
+        },
         "wave": {
-            "_delta": { "syntax_theme": "kanagawa-wave" },
+            "_delta": {
+                "syntax_theme": "kanagawa-wave"
+            },
             "_roles": {
                 "BG": "sumiInk0",
                 "TEXT": "fujiWhite",
@@ -187,7 +208,9 @@
             }
         },
         "dragon": {
-            "_delta": { "syntax_theme": "kanagawa-dragon" },
+            "_delta": {
+                "syntax_theme": "kanagawa-dragon"
+            },
             "_roles": {
                 "BG": "black3",
                 "TEXT": "white",
@@ -205,11 +228,11 @@
                 "ERR": "red",
                 "WARN": "yellow",
                 "DC_DIR": "aqua",
-                "DC_LINK": "black4",
+                "DC_LINK": "violet",
                 "DC_EXEC": "green2",
                 "DC_SOURCE": "ash",
                 "DC_TEXT": "orange2",
-                "DC_IMAGE": "black4",
+                "DC_IMAGE": "pink",
                 "DC_MEDIA": "blue",
                 "DC_ARCHIVE": "orange2",
                 "DC_DOC": "blue",
@@ -223,11 +246,13 @@
                 "GC_OLD": "red",
                 "GC_NEW": "ash",
                 "GC_META": "orange2",
-                "GC_FRAG": "black4"
+                "GC_FRAG": "violet"
             }
         },
         "lotus": {
-            "_delta": { "syntax_theme": "kanagawa-lotus" },
+            "_delta": {
+                "syntax_theme": "kanagawa-lotus"
+            },
             "_roles": {
                 "BG": "white3",
                 "TEXT": "ink1",
@@ -269,8 +294,13 @@
     },
     "gruvbox": {
         "_default_flavor": "dark",
-        "_delta": { "syntax_theme": "gruvbox-dark" },
-        "_nvim": { "theme": "gruvbox", "variant_key": "gruvbox_flavor" },
+        "_delta": {
+            "syntax_theme": "gruvbox-dark"
+        },
+        "_nvim": {
+            "theme": "gruvbox",
+            "variant_key": "gruvbox_flavor"
+        },
         "_roles": {
             "BG": "dark0",
             "TEXT": "light1",
@@ -292,18 +322,18 @@
             "DC_EXEC": "light0",
             "DC_SOURCE": "light0",
             "DC_TEXT": "light4",
-            "DC_IMAGE": "dark_red",
+            "DC_IMAGE": "neutral_red",
             "DC_MEDIA": "bright_purple",
             "DC_ARCHIVE": "light4",
             "DC_DOC": "bright_blue",
             "DC_DIMMED": "dark3",
             "GC_ADDED": "light0",
             "GC_CHANGED": "light4",
-            "GC_UNTRACKED": "dark_red",
+            "GC_UNTRACKED": "neutral_red",
             "GC_BRANCH": "bright_blue",
             "GC_REMOTE": "light4",
             "GC_TAG": "light4",
-            "GC_OLD": "dark_red",
+            "GC_OLD": "neutral_red",
             "GC_NEW": "light0",
             "GC_META": "light4",
             "GC_FRAG": "bright_purple"
@@ -331,10 +361,7 @@
                     "bright_aqua",
                     "bright_yellow",
                     "gray"
-                ],
-                "DC_IMAGE": "dark_red_hard",
-                "GC_UNTRACKED": "dark_red_hard",
-                "GC_OLD": "dark_red_hard"
+                ]
             }
         },
         "dark-soft": {
@@ -349,18 +376,17 @@
                     "gray"
                 ],
                 "DC_TEXT": "bright_yellow",
-                "DC_IMAGE": "dark_red_soft",
                 "DC_ARCHIVE": "bright_yellow",
                 "GC_CHANGED": "bright_yellow",
-                "GC_UNTRACKED": "dark_red_soft",
                 "GC_REMOTE": "bright_yellow",
                 "GC_TAG": "bright_yellow",
-                "GC_OLD": "dark_red_soft",
                 "GC_META": "bright_yellow"
             }
         },
         "light": {
-            "_delta": { "syntax_theme": "gruvbox-light" },
+            "_delta": {
+                "syntax_theme": "gruvbox-light"
+            },
             "_roles": {
                 "BG": "light0",
                 "TEXT": "dark1",
@@ -395,8 +421,13 @@
     },
     "bearded": {
         "_default_flavor": "arc",
-        "_delta": { "syntax_theme": "" },
-        "_nvim": { "theme": "bearded", "variant_key": "bearded_flavor" },
+        "_delta": {
+            "syntax_theme": ""
+        },
+        "_nvim": {
+            "theme": "bearded",
+            "variant_key": "bearded_flavor"
+        },
         "_roles": {
             "BG": "uibackground",
             "TEXT": "default",
@@ -593,7 +624,10 @@
     },
     "tokyonight": {
         "_default_flavor": "night",
-        "_nvim": { "theme": "tokyonight", "variant_key": "tokyonight_style" },
+        "_nvim": {
+            "theme": "tokyonight",
+            "variant_key": "tokyonight_style"
+        },
         "_roles": {
             "BG": "bg",
             "TEXT": "fg",
@@ -604,26 +638,28 @@
             "DC_EXEC": "teal",
             "DC_SOURCE": "teal",
             "DC_TEXT": "red1",
-            "DC_IMAGE": "delete",
+            "DC_IMAGE": "red",
             "DC_ARCHIVE": "red1",
             "DC_DIMMED": "dark3",
             "GC_ADDED": "teal",
             "GC_CHANGED": "red1",
-            "GC_UNTRACKED": "delete",
+            "GC_UNTRACKED": "red",
             "GC_REMOTE": "red1",
             "GC_TAG": "red1",
-            "GC_OLD": "delete",
+            "GC_OLD": "red",
             "GC_NEW": "teal",
             "GC_META": "red1",
             "DC_LINK": "purple",
             "DC_MEDIA": "purple",
             "GC_BRANCH": "cyan",
-            "DC_DOC": "blue7",
+            "DC_DOC": "blue1",
             "GC_FRAG": "purple",
             "DC_DIR": "cyan"
         },
         "day": {
-            "_delta": { "syntax_theme": "tokyonight_day" },
+            "_delta": {
+                "syntax_theme": "tokyonight_day"
+            },
             "_terminal_fallback": "storm",
             "_roles": {
                 "DC_EXEC": "green",
@@ -642,7 +678,9 @@
             }
         },
         "moon": {
-            "_delta": { "syntax_theme": "tokyonight_moon" },
+            "_delta": {
+                "syntax_theme": "tokyonight_moon"
+            },
             "_roles": {
                 "SEG": [
                     "red",
@@ -667,7 +705,9 @@
             }
         },
         "night": {
-            "_delta": { "syntax_theme": "tokyonight_night" },
+            "_delta": {
+                "syntax_theme": "tokyonight_night"
+            },
             "_roles": {
                 "SEG": [
                     "red",
@@ -681,7 +721,9 @@
             }
         },
         "storm": {
-            "_delta": { "syntax_theme": "tokyonight_storm" },
+            "_delta": {
+                "syntax_theme": "tokyonight_storm"
+            },
             "_roles": {
                 "SEG": [
                     "red",
@@ -707,12 +749,25 @@
     },
     "flexoki": {
         "_default_flavor": "dark",
-        "_delta": { "syntax_theme": "flexoki-dark" },
-        "_nvim": { "theme": "flexoki", "variant_key": "flexoki_style" },
+        "_delta": {
+            "syntax_theme": "flexoki-dark"
+        },
+        "_nvim": {
+            "theme": "flexoki",
+            "variant_key": "flexoki_style"
+        },
         "_roles": {
             "BG": "bg",
             "TEXT": "tx",
-            "SEG": ["re", "or", "pu", "gr", "cy", "ye", "tx-2"],
+            "SEG": [
+                "re",
+                "or",
+                "pu",
+                "gr",
+                "cy",
+                "ye",
+                "tx-2"
+            ],
             "FG": "bg",
             "OK": "gr",
             "ERR": "re",
@@ -739,9 +794,19 @@
             "GC_FRAG": "pu"
         },
         "light": {
-            "_delta": { "syntax_theme": "flexoki-light" },
+            "_delta": {
+                "syntax_theme": "flexoki-light"
+            },
             "_roles": {
-                "SEG": ["re", "or", "pu", "gr", "cy", "ye-2", "tx-2"],
+                "SEG": [
+                    "re",
+                    "or",
+                    "pu",
+                    "gr",
+                    "cy",
+                    "ye-2",
+                    "tx-2"
+                ],
                 "DC_DIR": "cy-2",
                 "DC_LINK": "pu-2",
                 "DC_EXEC": "gr-2",
@@ -762,7 +827,10 @@
     },
     "bamboo": {
         "_default_flavor": "vulgaris",
-        "_nvim": { "theme": "bamboo", "variant_key": "bamboo_style" },
+        "_nvim": {
+            "theme": "bamboo",
+            "variant_key": "bamboo_style"
+        },
         "_roles": {
             "BG": "bg0",
             "TEXT": "fg",
@@ -781,28 +849,35 @@
             "WARN": "orange",
             "DC_DIR": "light_blue",
             "DC_LINK": "blue",
-            "DC_EXEC": "diff_add",
-            "DC_SOURCE": "diff_add",
+            "DC_EXEC": "green",
+            "DC_SOURCE": "green",
             "DC_TEXT": "bg_yellow",
             "DC_IMAGE": "coral",
             "DC_MEDIA": "blue",
             "DC_ARCHIVE": "bg_yellow",
             "DC_DOC": "blue",
             "DC_DIMMED": "grey",
-            "GC_ADDED": "diff_add",
+            "GC_ADDED": "green",
             "GC_CHANGED": "bg_yellow",
-            "GC_UNTRACKED": "diff_delete",
+            "GC_UNTRACKED": "coral",
             "GC_BRANCH": "light_blue",
             "GC_REMOTE": "coral",
             "GC_TAG": "bg_yellow",
-            "GC_OLD": "diff_delete",
-            "GC_NEW": "diff_add",
+            "GC_OLD": "coral",
+            "GC_NEW": "green",
             "GC_META": "bg_yellow",
             "GC_FRAG": "bright_purple"
         },
-        "vulgaris": { "_delta": { "syntax_theme": "" }, "_roles": {} },
+        "vulgaris": {
+            "_delta": {
+                "syntax_theme": ""
+            },
+            "_roles": {}
+        },
         "multiplex": {
-            "_delta": { "syntax_theme": "" },
+            "_delta": {
+                "syntax_theme": ""
+            },
             "_roles": {
                 "DC_TEXT": "bg_blue",
                 "GC_UNTRACKED": "coral",
@@ -814,7 +889,9 @@
             }
         },
         "light": {
-            "_delta": { "syntax_theme": "" },
+            "_delta": {
+                "syntax_theme": ""
+            },
             "_roles": {
                 "FG": "fg",
                 "DC_DIR": "bg_blue",
@@ -829,7 +906,10 @@
     },
     "oasis": {
         "_default_flavor": "moonlight",
-        "_nvim": { "theme": "oasis", "variant_key": "oasis_style" },
+        "_nvim": {
+            "theme": "oasis",
+            "variant_key": "oasis_style"
+        },
         "_roles": {
             "BG": "bg",
             "TEXT": "fg",
@@ -868,7 +948,9 @@
             "GC_FRAG": "iris"
         },
         "abyss": {
-            "_delta": { "syntax_theme": "" },
+            "_delta": {
+                "syntax_theme": ""
+            },
             "_roles": {
                 "DC_LINK": "desert_rose",
                 "DC_EXEC": "olive",
@@ -879,7 +961,9 @@
             }
         },
         "cactus": {
-            "_delta": { "syntax_theme": "" },
+            "_delta": {
+                "syntax_theme": ""
+            },
             "_roles": {
                 "DC_ARCHIVE": "sunset",
                 "GC_CHANGED": "sunset",
@@ -887,7 +971,9 @@
             }
         },
         "canyon": {
-            "_delta": { "syntax_theme": "" },
+            "_delta": {
+                "syntax_theme": ""
+            },
             "_roles": {
                 "DC_EXEC": "olive",
                 "DC_SOURCE": "olive",
@@ -899,7 +985,9 @@
             }
         },
         "desert": {
-            "_delta": { "syntax_theme": "" },
+            "_delta": {
+                "syntax_theme": ""
+            },
             "_roles": {
                 "DC_EXEC": "olive",
                 "DC_SOURCE": "olive",
@@ -911,7 +999,9 @@
             }
         },
         "dune": {
-            "_delta": { "syntax_theme": "" },
+            "_delta": {
+                "syntax_theme": ""
+            },
             "_roles": {
                 "DC_EXEC": "olive",
                 "DC_SOURCE": "olive",
@@ -923,7 +1013,9 @@
             }
         },
         "lagoon": {
-            "_delta": { "syntax_theme": "" },
+            "_delta": {
+                "syntax_theme": ""
+            },
             "_roles": {
                 "DC_ARCHIVE": "sunset",
                 "GC_CHANGED": "sunset",
@@ -931,7 +1023,9 @@
             }
         },
         "luna": {
-            "_delta": { "syntax_theme": "" },
+            "_delta": {
+                "syntax_theme": ""
+            },
             "_roles": {
                 "DC_EXEC": "olive",
                 "DC_SOURCE": "olive",
@@ -940,7 +1034,9 @@
             }
         },
         "midnight": {
-            "_delta": { "syntax_theme": "" },
+            "_delta": {
+                "syntax_theme": ""
+            },
             "_roles": {
                 "DC_EXEC": "olive",
                 "DC_SOURCE": "olive",
@@ -952,18 +1048,37 @@
             }
         },
         "mirage": {
-            "_delta": { "syntax_theme": "" },
+            "_delta": {
+                "syntax_theme": ""
+            },
             "_roles": {
                 "DC_ARCHIVE": "sunset",
                 "GC_CHANGED": "sunset",
                 "GC_REMOTE": "sunset"
             }
         },
-        "moonlight": { "_delta": { "syntax_theme": "" }, "_roles": {} },
-        "night": { "_delta": { "syntax_theme": "" }, "_roles": {} },
-        "rose": { "_delta": { "syntax_theme": "" }, "_roles": {} },
+        "moonlight": {
+            "_delta": {
+                "syntax_theme": ""
+            },
+            "_roles": {}
+        },
+        "night": {
+            "_delta": {
+                "syntax_theme": ""
+            },
+            "_roles": {}
+        },
+        "rose": {
+            "_delta": {
+                "syntax_theme": ""
+            },
+            "_roles": {}
+        },
         "scorpion": {
-            "_delta": { "syntax_theme": "" },
+            "_delta": {
+                "syntax_theme": ""
+            },
             "_roles": {
                 "DC_EXEC": "olive",
                 "DC_SOURCE": "olive",
@@ -975,7 +1090,9 @@
             }
         },
         "sol": {
-            "_delta": { "syntax_theme": "" },
+            "_delta": {
+                "syntax_theme": ""
+            },
             "_roles": {
                 "DC_EXEC": "olive",
                 "DC_SOURCE": "olive",
@@ -984,7 +1101,9 @@
             }
         },
         "starlight": {
-            "_delta": { "syntax_theme": "" },
+            "_delta": {
+                "syntax_theme": ""
+            },
             "_roles": {
                 "DC_ARCHIVE": "sandstone",
                 "GC_CHANGED": "sandstone",
@@ -992,7 +1111,9 @@
             }
         },
         "twilight": {
-            "_delta": { "syntax_theme": "" },
+            "_delta": {
+                "syntax_theme": ""
+            },
             "_roles": {
                 "DC_IMAGE": "sundown",
                 "DC_ARCHIVE": "sunset",
@@ -1003,7 +1124,10 @@
     },
     "onedarkpro": {
         "_default_flavor": "onedark",
-        "_nvim": { "theme": "onedarkpro", "variant_key": "onedarkpro_style" },
+        "_nvim": {
+            "theme": "onedarkpro",
+            "variant_key": "onedarkpro_style"
+        },
         "_roles": {
             "BG": "bg",
             "TEXT": "fg",
@@ -1033,7 +1157,9 @@
             "GC_FRAG": "purple"
         },
         "onedark": {
-            "_delta": { "syntax_theme": "" },
+            "_delta": {
+                "syntax_theme": ""
+            },
             "_roles": {
                 "SEG": [
                     "red",
@@ -1047,7 +1173,9 @@
             }
         },
         "onelight": {
-            "_delta": { "syntax_theme": "" },
+            "_delta": {
+                "syntax_theme": ""
+            },
             "_roles": {
                 "SEG": [
                     "red",
@@ -1061,7 +1189,9 @@
             }
         },
         "onedark_vivid": {
-            "_delta": { "syntax_theme": "" },
+            "_delta": {
+                "syntax_theme": ""
+            },
             "_roles": {
                 "SEG": [
                     "red",
@@ -1075,7 +1205,9 @@
             }
         },
         "onedark_dark": {
-            "_delta": { "syntax_theme": "" },
+            "_delta": {
+                "syntax_theme": ""
+            },
             "_roles": {
                 "SEG": [
                     "red",
@@ -1091,7 +1223,10 @@
     },
     "ayu": {
         "_default_flavor": "dark",
-        "_nvim": { "theme": "ayu", "variant_key": "ayu_flavor" },
+        "_nvim": {
+            "theme": "ayu",
+            "variant_key": "ayu_flavor"
+        },
         "_roles": {
             "SEG": [
                 "error",
@@ -1117,7 +1252,7 @@
             "DC_MEDIA": "lsp_parameter",
             "DC_ARCHIVE": "warning",
             "DC_DOC": "entity",
-            "DC_DIMMED": "black",
+            "DC_DIMMED": "fg_idle",
             "GC_ADDED": "vcs_added",
             "GC_CHANGED": "warning",
             "GC_UNTRACKED": "markup",
@@ -1131,18 +1266,16 @@
         },
         "mirage": {
             "_roles": {
-                "DC_DIR": "panel_border",
                 "DC_TEXT": "func",
                 "DC_ARCHIVE": "func",
-                "DC_DOC": "panel_border",
-                "DC_DIMMED": "white",
                 "GC_CHANGED": "func",
-                "GC_BRANCH": "panel_border",
                 "GC_REMOTE": "func",
                 "GC_TAG": "func",
                 "GC_META": "func"
             }
         },
-        "light": { "_roles": { "DC_DIMMED": "panel_border" } }
+        "light": {
+            "_roles": {}
+        }
     }
 }

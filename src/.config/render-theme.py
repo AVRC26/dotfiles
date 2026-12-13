@@ -22,6 +22,7 @@ Usage:
 from __future__ import annotations
 
 import argparse
+import colorsys
 import contextlib
 import json
 import logging
@@ -154,6 +155,47 @@ def _contrast_ratio(hex_a: str, hex_b: str) -> float:
     la = _relative_luminance(hex_a)
     lb = _relative_luminance(hex_b)
     return (max(la, lb) + 0.05) / (min(la, lb) + 0.05)
+
+
+def _ensure_contrast(fg_hex: str, bg_hex: str, min_ratio: float) -> str:
+    """Nudge fg_hex lightness away from bg_hex until WCAG contrast >= min_ratio.
+
+    Preserves hue and saturation; returns fg_hex unchanged when it already meets
+    min_ratio (so legible themes like catppuccin/mocha remain byte-for-byte intact).
+
+    Args:
+        fg_hex: Foreground hex color.
+        bg_hex: Background hex color.
+        min_ratio: Minimum WCAG 2.1 contrast ratio (e.g. 4.5 for text, 3.0 for dimmed).
+
+    Returns:
+        Legible ``#rrggbb`` hex color.
+    """
+    if not (_validate_hex(fg_hex) and _validate_hex(bg_hex)):
+        return fg_hex
+    if _contrast_ratio(fg_hex, bg_hex) >= min_ratio:
+        return fg_hex
+    r, g, b = (int(fg_hex[i : i + 2], 16) / 255.0 for i in (1, 3, 5))
+    h, l_cur, s = colorsys.rgb_to_hls(r, g, b)
+    bg_is_dark = _relative_luminance(bg_hex) < 0.179
+    lo, hi = (l_cur, 0.96) if bg_is_dark else (0.04, l_cur)
+    best = fg_hex
+    for _ in range(16):
+        mid = (lo + hi) / 2.0
+        nr, ng, nb = colorsys.hls_to_rgb(h, mid, s)
+        cand = f"#{round(nr * 255):02x}{round(ng * 255):02x}{round(nb * 255):02x}"
+        if _contrast_ratio(cand, bg_hex) >= min_ratio:
+            best = cand
+            if bg_is_dark:
+                hi = mid
+            else:
+                lo = mid
+        else:
+            if bg_is_dark:
+                lo = mid
+            else:
+                hi = mid
+    return best
 
 
 def _contrast_fg(bg_hex: str, fg_primary: str, fg_alt: str) -> str:
@@ -378,29 +420,30 @@ def _build_terminal_ansi_palette(
         return seg_hexes[idx] if idx < len(seg_hexes) and seg_hexes[idx] else fallback
 
     # Guard bright-black against invisible dark-on-dark (e.g. ayu/dark DC_DIMMED=#000000)
-    muted_hex = dc_dimmed
-    if _validate_hex(bg_hex) and _validate_hex(text_hex) and _contrast_ratio(muted_hex, bg_hex) < 1.8:
-        muted_hex = _blend_hex(text_hex, bg_hex, 0.45)
+    muted_hex = _ensure_contrast(dc_dimmed, bg_hex, 3.0) if _validate_hex(bg_hex) else dc_dimmed
+
+    def _ansi(hx: str) -> str:
+        return _ensure_contrast(hx, bg_hex, 4.5) if _validate_hex(bg_hex) else hx
 
     bright_white_anchor = "#ffffff" if _is_dark(bg_hex) else "#000000"
     return {
         "BG": bg_hex,
         "FG": text_hex,
         "ANSI_0": _blend_hex(text_hex, bg_hex, 0.12),
-        "ANSI_1": err_hex or _seg(0, text_hex),
-        "ANSI_2": ok_hex or _seg(3, text_hex),
-        "ANSI_3": warn_hex or _seg(5, text_hex),
-        "ANSI_4": gc_branch or _seg(4, text_hex),
-        "ANSI_5": gc_frag or _seg(2, text_hex),
-        "ANSI_6": _seg(4, gc_branch or text_hex),
+        "ANSI_1": _ansi(err_hex or _seg(0, text_hex)),
+        "ANSI_2": _ansi(ok_hex or _seg(3, text_hex)),
+        "ANSI_3": _ansi(warn_hex or _seg(5, text_hex)),
+        "ANSI_4": _ansi(gc_branch or _seg(4, text_hex)),
+        "ANSI_5": _ansi(gc_frag or _seg(2, text_hex)),
+        "ANSI_6": _ansi(_seg(4, gc_branch or text_hex)),
         "ANSI_7": text_hex,
         "ANSI_8": muted_hex,
-        "ANSI_9": _seg(0, err_hex or text_hex),
-        "ANSI_10": _seg(3, ok_hex or text_hex),
-        "ANSI_11": _seg(1, warn_hex or text_hex),
-        "ANSI_12": _seg(4, gc_branch or text_hex),
-        "ANSI_13": _seg(2, gc_frag or text_hex),
-        "ANSI_14": _seg(5, gc_branch or text_hex),
+        "ANSI_9": _ansi(_seg(0, err_hex or text_hex)),
+        "ANSI_10": _ansi(_seg(3, ok_hex or text_hex)),
+        "ANSI_11": _ansi(_seg(1, warn_hex or text_hex)),
+        "ANSI_12": _ansi(_seg(4, gc_branch or text_hex)),
+        "ANSI_13": _ansi(_seg(2, gc_frag or text_hex)),
+        "ANSI_14": _ansi(_seg(5, gc_branch or text_hex)),
         "ANSI_15": _blend_hex(bright_white_anchor, text_hex, 0.15),
     }
 
@@ -485,15 +528,22 @@ def _apply_templates(
         starship_subs[f"COLOR_{role}"] = color(roles.get(role, ""))
     _render_template(args.starship_template, args.starship_output, starship_subs)
 
-    # Dircolors: hex → 38;2;R;G;B
+    # Resolve BG early for hue-preserving WCAG contrast floor on foreground roles
+    bg_hex = color(roles.get("BG", ""))
+
+    def fg_safe(hex_val: str, min_ratio: float = 4.5) -> str:
+        return _ensure_contrast(hex_val, bg_hex, min_ratio) if bg_hex else hex_val
+
+    # Dircolors: hex → 38;2;R;G;B (contrast-guarded against BG)
     dc_subs: dict[str, str] = {
-        k: _hex_to_rgb_escape(color(v)) for k, v in roles.items() if k.startswith("DC_")
+        k: _hex_to_rgb_escape(fg_safe(color(v), 3.0 if k == "DC_DIMMED" else 4.5))
+        for k, v in roles.items()
+        if k.startswith("DC_")
     }
     if dc_subs:
         _render_template(args.dircolors_template, args.dircolors_output, dc_subs)
 
     # Resolve bat/delta syntax theme once so git-delta and bat (Yazi) stay in sync
-    bg_hex = color(roles.get("BG", ""))
     bat_tmpl: str | None = getattr(args, "bat_template", None)
     bat_cfg_dir: str | None = getattr(args, "bat_config_dir", None)
     has_bat_template: bool = bool(bat_tmpl and bat_cfg_dir and os.path.isfile(bat_tmpl))
@@ -560,10 +610,11 @@ def _apply_templates(
     yz_tmpl: str | None = getattr(args, "yazi_template", None)
     yz_out: str | None = getattr(args, "yazi_output", None)
     if yz_tmpl and yz_out and os.path.isfile(yz_tmpl):
-        # Guard muted/border against invisible dark-on-dark (e.g. ayu/dark DC_DIMMED=#000000)
-        yz_dimmed = dc_dimmed
-        if _validate_hex(bg_hex) and _validate_hex(text_hex) and _contrast_ratio(yz_dimmed, bg_hex) < 1.8:
-            yz_dimmed = _blend_hex(text_hex, bg_hex, 0.45)
+        yz_dimmed = fg_safe(dc_dimmed, 3.0)
+        yz_accent = fg_safe(gc_branch)
+        yz_ok = fg_safe(ok_hex)
+        yz_warn = fg_safe(warn_hex)
+        yz_err = fg_safe(err_hex)
         yz_subs: dict[str, str] = {
             "YZ_BG": bg_hex,
             "YZ_FG": fg_hex,
@@ -572,25 +623,25 @@ def _apply_templates(
             "YZ_SEL_BG": _blend_hex(gc_branch, bg_hex, 0.25),
             "YZ_BORDER": yz_dimmed,
             "YZ_DIMMED": yz_dimmed,
-            "YZ_CWD": gc_branch,
-            "YZ_ACCENT": gc_branch,
-            "YZ_ACCENT2": gc_frag,
-            "YZ_OK": ok_hex,
-            "YZ_WARN": warn_hex,
-            "YZ_ERR": err_hex,
-            "YZ_ON_ACCENT": _contrast_fg(gc_branch, fg_hex, text_hex),
-            "YZ_ON_OK": _contrast_fg(ok_hex, fg_hex, text_hex),
-            "YZ_ON_WARN": _contrast_fg(warn_hex, fg_hex, text_hex),
-            "YZ_ON_ERR": _contrast_fg(err_hex, fg_hex, text_hex),
-            "YZ_DIR": color(roles.get("DC_DIR", "")) or gc_branch,
-            "YZ_LINK": color(roles.get("DC_LINK", "")) or gc_frag,
-            "YZ_EXEC": color(roles.get("DC_EXEC", "")) or ok_hex,
-            "YZ_SOURCE": color(roles.get("DC_SOURCE", "")) or ok_hex,
-            "YZ_IMAGE": color(roles.get("DC_IMAGE", "")) or err_hex,
-            "YZ_MEDIA": color(roles.get("DC_MEDIA", "")) or gc_frag,
-            "YZ_ARCHIVE": color(roles.get("DC_ARCHIVE", "")) or warn_hex,
-            "YZ_DOC": color(roles.get("DC_DOC", "")) or gc_branch,
-            "YZ_DC_TEXT": color(roles.get("DC_TEXT", "")) or warn_hex,
+            "YZ_CWD": yz_accent,
+            "YZ_ACCENT": yz_accent,
+            "YZ_ACCENT2": fg_safe(gc_frag),
+            "YZ_OK": yz_ok,
+            "YZ_WARN": yz_warn,
+            "YZ_ERR": yz_err,
+            "YZ_ON_ACCENT": _contrast_fg(yz_accent, fg_hex, text_hex),
+            "YZ_ON_OK": _contrast_fg(yz_ok, fg_hex, text_hex),
+            "YZ_ON_WARN": _contrast_fg(yz_warn, fg_hex, text_hex),
+            "YZ_ON_ERR": _contrast_fg(yz_err, fg_hex, text_hex),
+            "YZ_DIR": fg_safe(color(roles.get("DC_DIR", "")) or gc_branch),
+            "YZ_LINK": fg_safe(color(roles.get("DC_LINK", "")) or gc_frag),
+            "YZ_EXEC": fg_safe(color(roles.get("DC_EXEC", "")) or ok_hex),
+            "YZ_SOURCE": fg_safe(color(roles.get("DC_SOURCE", "")) or ok_hex),
+            "YZ_IMAGE": fg_safe(color(roles.get("DC_IMAGE", "")) or err_hex),
+            "YZ_MEDIA": fg_safe(color(roles.get("DC_MEDIA", "")) or gc_frag),
+            "YZ_ARCHIVE": fg_safe(color(roles.get("DC_ARCHIVE", "")) or warn_hex),
+            "YZ_DOC": fg_safe(color(roles.get("DC_DOC", "")) or gc_branch),
+            "YZ_DC_TEXT": fg_safe(color(roles.get("DC_TEXT", "")) or warn_hex),
         }
         _render_template(yz_tmpl, yz_out, yz_subs)
         # Derive a single-line yazi/starship.toml from the active rendered starship.toml
@@ -608,18 +659,18 @@ def _apply_templates(
     if ez_tmpl and ez_out and os.path.isfile(ez_tmpl):
         ez_subs: dict[str, str] = {
             "EZ_TEXT": text_hex,
-            "EZ_DIMMED": dc_dimmed,
-            "EZ_DIR": color(roles.get("DC_DIR", "")) or gc_branch,
-            "EZ_LINK": color(roles.get("DC_LINK", "")) or gc_frag,
-            "EZ_EXEC": color(roles.get("DC_EXEC", "")) or ok_hex,
-            "EZ_BRANCH": gc_branch,
-            "EZ_FRAG": gc_frag,
-            "EZ_ADDED": color(roles.get("GC_ADDED", "")) or ok_hex,
-            "EZ_CHANGED": color(roles.get("GC_CHANGED", "")) or warn_hex,
-            "EZ_OLD": gc_old,
-            "EZ_OK": ok_hex,
-            "EZ_WARN": warn_hex,
-            "EZ_ERR": err_hex,
+            "EZ_DIMMED": fg_safe(dc_dimmed, 3.0),
+            "EZ_DIR": fg_safe(color(roles.get("DC_DIR", "")) or gc_branch),
+            "EZ_LINK": fg_safe(color(roles.get("DC_LINK", "")) or gc_frag),
+            "EZ_EXEC": fg_safe(color(roles.get("DC_EXEC", "")) or ok_hex),
+            "EZ_BRANCH": fg_safe(gc_branch),
+            "EZ_FRAG": fg_safe(gc_frag),
+            "EZ_ADDED": fg_safe(color(roles.get("GC_ADDED", "")) or ok_hex),
+            "EZ_CHANGED": fg_safe(color(roles.get("GC_CHANGED", "")) or warn_hex),
+            "EZ_OLD": fg_safe(gc_old),
+            "EZ_OK": fg_safe(ok_hex),
+            "EZ_WARN": fg_safe(warn_hex),
+            "EZ_ERR": fg_safe(err_hex),
         }
         _render_template(ez_tmpl, ez_out, ez_subs)
 

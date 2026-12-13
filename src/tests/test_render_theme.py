@@ -836,7 +836,19 @@ class TestApplyTemplatesDelta(unittest.TestCase):
             seg_hexes=["#d95757", "#ff8f40", "#d2a6ff", "#aad94c", "#39bae6", "#e6b450", "#636a72"],
         )
         self.assertNotEqual(pal["ANSI_8"].lower(), "#000000")
-        self.assertGreaterEqual(rt._contrast_ratio(pal["ANSI_8"], "#0b0e14"), 1.8)
+        self.assertGreaterEqual(rt._contrast_ratio(pal["ANSI_8"], "#0b0e14"), 3.0)
+
+    def test_ensure_contrast_preserves_passing_and_nudges_failing(self) -> None:
+        """Verify _ensure_contrast leaves passing colors untouched and fixes low-contrast ones."""
+        # catppuccin/mocha sky on mocha BG (10.54:1) -> untouched
+        self.assertEqual(rt._ensure_contrast("#89dceb", "#1e1e2e", 4.5), "#89dceb")
+        # ayu/light pale orange on white BG (2.23:1) -> darkened to >= 4.5:1
+        fixed_light = rt._ensure_contrast("#fa8d3e", "#f8f9fa", 4.5)
+        self.assertNotEqual(fixed_light.lower(), "#fa8d3e")
+        self.assertGreaterEqual(rt._contrast_ratio(fixed_light, "#f8f9fa"), 4.5)
+        # dark blue on dark BG -> lightened to >= 4.5:1
+        fixed_dark = rt._ensure_contrast("#101521", "#1f2430", 4.5)
+        self.assertGreaterEqual(rt._contrast_ratio(fixed_dark, "#1f2430"), 4.5)
         # Dark theme: dark FG (#1e1e2e) vs light TEXT (#cdd6f4) on bright sky (#89dceb)
         self.assertEqual(rt._contrast_fg("#89dceb", "#1e1e2e", "#cdd6f4"), "#1e1e2e")
 

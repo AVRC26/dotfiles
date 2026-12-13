@@ -125,7 +125,7 @@ python3 /usr/local/share/dotfiles/src/preview-themes.py [--theme T] [--flavor F]
 | *(none)* | starship prompt + git diff + dircolors |
 | `--prompt` | starship prompt |
 | `--git-diff` | git diff via delta |
-| `--dir-colors` | `ls -lhA` with theme colors |
+| `--dir-colors` | `eza -la` with rendered `eza` theme + dircolors (fallback: `ls -lhA`) |
 
 **Filtering**:
 
@@ -399,7 +399,7 @@ Overview of every Git-aware CLI tool and plugin installed across the shell, Yazi
 |------|---------|--------------|--------------|
 | **`git-delta`** | Automatic on `git diff`, `git show`, `git log -p`, `git add -p` | Side-by-side syntax-highlighted diffs (`n`/`N` jumps hunks) | `~/.config/git/theme.conf` (`[delta "theme-colors"]`) |
 | **`lazygit`** | `lg` or `lazygit` | Interactive Git TUI (stage files/hunks/lines, commit, branch, rebase, stash, push/pull); renders diffs with `git-delta` | `~/.config/lazygit/config.yml` |
-| **`eza`** | `ll`, `la`, `lt` | File and tree listings with a Git status column (`--git`) | `~/.config/eza/theme.yml` |
+| **`eza`** | `ll`, `la`, `lt` | File and tree listings with Git file status (`--git`); `ll` also shows repository branch and clean/dirty status (`--git-repos`) | `~/.config/eza/theme.yml` |
 | **`bat`** | `bat <file>` | Syntax-highlighted file viewer with line numbers and unstaged Git gutter (built-in `bat` theme when available, generated `.tmTheme` otherwise) | `~/.config/bat/config` |
 | **`starship`** | Shell prompt | Shows current branch, commit, and Nerd Font Git status counts | `~/.config/starship.toml` |
 

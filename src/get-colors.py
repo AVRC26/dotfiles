@@ -1057,6 +1057,7 @@ def _apply_accent_blend(result: dict[str, Any]) -> dict[str, list[str]]:
                 continue
 
             roles_def = _merge_roles(theme_data.get("_roles", {}), fdata.get("_roles"))
+            bg_hex = _resolve_roles(theme_data, flavor).get("BG", "")
             normalized = 0.5 if hi == lo else (bg_lightness[flavor] - lo) / (hi - lo)
 
             override = dict(fdata.get("_roles") or {})
@@ -1064,18 +1065,20 @@ def _apply_accent_blend(result: dict[str, Any]) -> dict[str, list[str]]:
 
             seg_names = [str(n) for n in roles_def.get("SEG", [])]
             override["SEG"] = [
-                _blend_color_name(name, fdata, normalized, blended_names) for name in seg_names
+                _blend_color_name(name, fdata, normalized, blended_names, bg_hex, 4.5)
+                for name in seg_names
             ]
             for rv in ("OK", "ERR", "WARN"):
                 role_name = roles_def.get(rv)
                 if role_name:
                     override[rv] = _blend_color_name(
-                        str(role_name), fdata, normalized, blended_names
+                        str(role_name), fdata, normalized, blended_names, bg_hex, 4.5
                     )
             for k, role_name in roles_def.items():
                 if k.startswith(("DC_", "GC_")) and role_name:
+                    min_cr = 3.0 if k == "DC_DIMMED" else 4.5
                     override[k] = _blend_color_name(
-                        str(role_name), fdata, normalized, blended_names
+                        str(role_name), fdata, normalized, blended_names, bg_hex, min_cr
                     )
 
             fdata["_roles"] = override
@@ -1098,7 +1101,12 @@ def _hex_lightness(hex_color: str) -> float:
 
 
 def _blend_color_name(
-    color_name: str, fdata: dict[str, Any], normalized: float, blended_names: dict[str, str]
+    color_name: str,
+    fdata: dict[str, Any],
+    normalized: float,
+    blended_names: dict[str, str],
+    bg_hex: str = "",
+    min_contrast: float = 0.0,
 ) -> str:
     """Return the name of a `{color_name}__blend` entry, creating it if needed.
 
@@ -1110,6 +1118,8 @@ def _blend_color_name(
         blended_names: Cache of color_name -> blended-entry-name already
             created for this flavor, so a name referenced by two roles (e.g.
             two SEG slots pointing at the same color) is shaded once.
+        bg_hex: Flavor background hex for WCAG contrast clamping (optional).
+        min_contrast: Minimum WCAG contrast ratio against ``bg_hex`` (optional).
 
     Returns:
         The new blended entry's name, or `color_name` unchanged if it has no
@@ -1121,7 +1131,13 @@ def _blend_color_name(
     if not _validate_hex(original_hex):
         return color_name
     new_name = f"{color_name}__blend"
-    fdata[new_name] = _lightness_rank_blend(original_hex, normalized, *_ACCENT_LIGHTNESS_RANGE)
+    fdata[new_name] = _lightness_rank_blend(
+        original_hex,
+        normalized,
+        *_ACCENT_LIGHTNESS_RANGE,
+        bg_hex=bg_hex,
+        min_contrast=min_contrast,
+    )
     blended_names[color_name] = new_name
     return new_name
 
@@ -1180,29 +1196,100 @@ def _validate_hex(value: object) -> bool:
         return False
 
 
-def _lightness_rank_blend(accent_hex: str, normalized: float, lo_l: float, hi_l: float) -> str:
-    """Reshade accent_hex's lightness, keeping its hue and saturation untouched.
+def _relative_luminance(hex_color: str) -> float:
+    """Compute WCAG 2.1 relative luminance for a #rrggbb color."""
+    channels = (int(hex_color[1:3], 16), int(hex_color[3:5], 16), int(hex_color[5:7], 16))
+    lin = [
+        c / 255.0 / 12.92 if c / 255.0 <= 0.03928 else ((c / 255.0 + 0.055) / 1.055) ** 2.4
+        for c in channels
+    ]
+    return 0.2126 * lin[0] + 0.7152 * lin[1] + 0.0722 * lin[2]
+
+
+def _contrast_ratio(hex_a: str, hex_b: str) -> float:
+    """Compute WCAG 2.1 contrast ratio between two #rrggbb colors."""
+    if not (_validate_hex(hex_a) and _validate_hex(hex_b)):
+        return 1.0
+    la, lb = _relative_luminance(hex_a), _relative_luminance(hex_b)
+    return (max(la, lb) + 0.05) / (min(la, lb) + 0.05)
+
+
+def _ensure_contrast(fg_hex: str, bg_hex: str, min_ratio: float) -> str:
+    """Nudge fg_hex lightness away from bg_hex until WCAG contrast >= min_ratio.
+
+    Preserves hue and saturation; returns fg_hex unchanged if it already meets
+    min_ratio.
+
+    Args:
+        fg_hex: Candidate foreground hex color.
+        bg_hex: Background hex color.
+        min_ratio: Minimum WCAG 2.1 contrast ratio (e.g. 4.5 or 3.0).
+
+    Returns:
+        Legible ``#rrggbb`` hex color.
+    """
+    if not (_validate_hex(fg_hex) and _validate_hex(bg_hex)):
+        return fg_hex
+    if _contrast_ratio(fg_hex, bg_hex) >= min_ratio:
+        return fg_hex
+    r, g, b = (int(fg_hex[i : i + 2], 16) / 255.0 for i in (1, 3, 5))
+    h, l_cur, s = colorsys.rgb_to_hls(r, g, b)
+    bg_is_dark = _relative_luminance(bg_hex) < 0.179
+    lo, hi = (l_cur, 0.96) if bg_is_dark else (0.04, l_cur)
+    best = fg_hex
+    for _ in range(16):
+        mid = (lo + hi) / 2.0
+        nr, ng, nb = colorsys.hls_to_rgb(h, mid, s)
+        cand = f"#{round(nr * 255):02x}{round(ng * 255):02x}{round(nb * 255):02x}"
+        if _contrast_ratio(cand, bg_hex) >= min_ratio:
+            best = cand
+            if bg_is_dark:
+                hi = mid
+            else:
+                lo = mid
+        else:
+            if bg_is_dark:
+                lo = mid
+            else:
+                hi = mid
+    return best
+
+
+def _lightness_rank_blend(
+    accent_hex: str,
+    normalized: float,
+    lo_l: float,
+    hi_l: float,
+    bg_hex: str = "",
+    min_contrast: float = 0.0,
+) -> str:
+    """Reshade accent_hex's lightness inversely to BG lightness, keeping hue/saturation.
+
+    Darker BGs (normalized=0.0) get brighter accents (hi_l) and lighter BGs
+    (normalized=1.0) get deeper accents (lo_l), optionally clamped to a WCAG
+    contrast floor against ``bg_hex``.
 
     Args:
         accent_hex: The original accent color to reshade.
-        normalized: 0.0-1.0 position to map onto the [lo_l, hi_l] target
-            range (typically a flavor's BG-lightness rank within its theme —
-            see `_apply_accent_blend`).
-        lo_l: Target lightness for normalized=0.0.
-        hi_l: Target lightness for normalized=1.0.
+        normalized: 0.0-1.0 position of the flavor's BG lightness within its theme.
+        lo_l: Target lightness for normalized=1.0 (lightest BG).
+        hi_l: Target lightness for normalized=0.0 (darkest BG).
+        bg_hex: Optional flavor BG hex for WCAG contrast clamping.
+        min_contrast: Minimum WCAG contrast ratio when ``bg_hex`` is provided.
 
     Returns:
-        The reshaded color as `#rrggbb` — same hue/saturation as
-        `accent_hex`, only lightness moves — or a grey fallback if
-        `accent_hex` isn't a valid hex color.
+        The reshaded color as `#rrggbb`, or a grey fallback if invalid.
     """
     if not _validate_hex(accent_hex):
         return "#808080"
     ar, ag, ab = (int(accent_hex[i : i + 2], 16) / 255 for i in (1, 3, 5))
     a_h, _a_l, a_s = colorsys.rgb_to_hls(ar, ag, ab)
-    new_l = lo_l + normalized * (hi_l - lo_l)
+    new_l = hi_l - normalized * (hi_l - lo_l)
     r, g, b = colorsys.hls_to_rgb(a_h, max(0.0, min(1.0, new_l)), a_s)
-    return f"#{round(r * 255):02x}{round(g * 255):02x}{round(b * 255):02x}"
+    blended = f"#{round(r * 255):02x}{round(g * 255):02x}{round(b * 255):02x}"
+    if bg_hex and min_contrast > 0.0:
+        blended = _ensure_contrast(blended, bg_hex, min_contrast)
+    return blended
 
 
 _SWATCH_WIDTH = 60

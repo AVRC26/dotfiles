@@ -121,11 +121,12 @@ For **MobaXterm**, **macOS**, and detailed font setup see [src/README.md — Ter
 |------|---------|
 | **Neovim 0.12+** | Editor — lazy.nvim, nvim-treesitter (`main`), Telescope, nvim-tree, lualine, bufferline, gitsigns |
 | **Starship** | Cross-shell prompt — git, Python, Node, K8s context, system stats |
-| **Yazi** | Terminal file manager (`ly` cd-on-exit wrapper) — 15 plugins (`bat`, `git`, `repo-status`, `whatchanged`, `lazygit`, `starship`, `toggle-pane`, `smart-enter`, …) |
+| **Yazi** | Terminal file manager (`ly` cd-on-exit wrapper) — plugins including `bat`, `git`, `repo-status`, `whatchanged`, `lazygit`, `starship`, `toggle-pane`, `smart-enter`, `vertical-layout` |
 | **Lazygit** | Interactive Git TUI (`lg`) with `git-delta` side-by-side diffs |
 | **git-delta** | Syntax-highlighted side-by-side Git diff pager |
 | **bat** | Syntax-highlighted file viewer (built-in or palette-generated `.tmTheme`), line numbers, and unstaged Git gutter |
-| **eza** | Modern file/tree listing (`ll`, `la`, `lt`) with Nerd Font icons and Git status |
+| **eza** | Modern file/tree listing (`ll`, `la`, `lt`) with Nerd Font icons and Git file/repo branch status (`--git`, `--git-repos`) |
+| **Live OSC palette sync** | `~/.config/osc-palette.sh` pushes `BG`, `TEXT`, cursor, and ANSI `0`–`15` via OSC 4/10/11/12 across open shells on OSC-capable terminals (Termius, Alacritty, WezTerm, Kitty, Windows Terminal) |
 | **ripgrep** | Fast grep, powers Telescope `live_grep` |
 | **fzf** | Fuzzy finder — `Ctrl+R` history, `Ctrl+T` file picker |
 | **tree-sitter** | CLI for compiling Neovim Treesitter parsers |
