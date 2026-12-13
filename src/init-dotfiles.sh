@@ -1071,10 +1071,13 @@ apply_dotfiles() {
     log_info "Neovim plugins — lazy.nvim sync + tree-sitter parser compilation..."
     log_info "(This may take a minute while tree-sitter parsers are compiled from source.)"
     local nvim_bin="${PREFIX_BIN}/nvim"
+    if [ ! -x "$nvim_bin" ]; then
+        nvim_bin=$(command -v nvim 2>/dev/null || true)
+    fi
     local nvim_data_dir="$HOME_DIR/.local/share/nvim"
 
-    if [ ! -x "$nvim_bin" ]; then
-        log_warn "nvim not found at $nvim_bin — skipping Lazy sync."
+    if [ -z "$nvim_bin" ] || [ ! -x "$nvim_bin" ]; then
+        log_warn "nvim not found in ${PREFIX_BIN} or PATH — skipping Lazy sync."
     else
         local nvim_ver
         nvim_ver=$("$nvim_bin" --version 2>/dev/null | head -1 | grep -oP 'NVIM v\K[\d.]+' || echo "0.0.0")
