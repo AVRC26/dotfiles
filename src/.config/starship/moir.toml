@@ -1,0 +1,700 @@
+# Starship Prompt — moir layout, colors driven by set-theme.
+# Credit: https://github.com/starship/starship/discussions/1107#discussioncomment-11890875
+
+format = """
+$shell\
+$sudo\
+$shlvl\
+$env_var\
+[{{SEP_TRANS}}](bg:color_seg1 fg:color_seg0)\
+$memory_usage\
+[{{SEP_TRANS}}](bg:color_seg2 fg:color_seg1)\
+${custom.cpu_load}\
+[{{SEP_TRANS}}](bg:color_seg3 fg:color_seg2)\
+${custom.disk_usage}\
+[{{SEP_TRANS}}](bg:color_seg4 fg:color_seg3)\
+$cmd_duration\
+[{{SEP_TRANS}}](bg:color_seg6 fg:color_seg4)\
+$battery\
+$status\
+$jobs\
+[{{SEP_TRANS}}](fg:color_seg6)\
+$line_break\
+$os(bg:color_surface)\
+[{{SEP_TRANS}}](bg:color_surface fg:color_seg0)\
+$username\
+$hostname\
+$localip\
+[{{SEP_TRANS}}](bg:color_seg1 fg:color_surface)\
+$directory\
+[{{SEP_TRANS}}](bg:color_seg2 fg:color_seg1)\
+$vcsh\
+$fossil_branch\
+$fossil_metrics\
+$git_branch\
+$git_status\
+$git_commit\
+$git_metrics\
+[{{SEP_TRANS}}](fg:color_seg2)\
+$fill\
+$buf\
+$bun\
+$c\
+$cmake\
+$cobol\
+$conda\
+$crystal\
+$daml\
+$dart\
+$deno\
+$dotnet\
+$elixir\
+$elm\
+$erlang\
+$fennel\
+$fortran\
+$gleam\
+$golang\
+$gradle\
+$haxe\
+$helm\
+$haskell\
+$java\
+$julia\
+$kotlin\
+$lua\
+$maven\
+$meson\
+$mise\
+$mojo\
+$nats\
+$nim\
+$nix_shell\
+$nodejs\
+$ocaml\
+$odin\
+$opa\
+$package\
+$perl\
+$php\
+$pulumi\
+$purescript\
+$python\
+$quarto\
+$raku\
+$red\
+$rlang\
+$ruby\
+$scala\
+$rust\
+$spack\
+$swift\
+$typst\
+$vagrant\
+$vlang\
+$xmake\
+$zig\
+$aws\
+$azure\
+$container\
+$docker_context\
+$gcloud\
+$guix_shell\
+$kubernetes\
+$terraform\
+$netns\
+$openstack\
+$pixi\
+$singularity\
+$fill\
+$hg_branch\
+$pijul_channel\
+$solidity\
+$direnv\
+$custom\
+$fill\
+[](fg:color_seg6 bg:none)\
+$time\
+$line_break\
+[ ╰─](fg:color_seg6)\
+$character"""
+
+palette = 'theme'
+
+[palettes.theme]
+color_seg0 = "red"
+color_seg1 = "yellow"
+color_seg2 = "purple"
+color_seg3 = "green"
+color_seg4 = "cyan"
+color_seg5 = "blue"
+color_seg6 = "bright-black"
+color_bg      = "black"
+color_surface = "black"
+color_text = "white"
+color_fg   = "black"
+color_ok   = "green"
+color_err  = "red"
+color_warn = "yellow"
+
+[git_branch]
+symbol = ""
+style  = "bg:color_seg2 fg:color_fg"
+format = '[[ $symbol $branch ](bg:color_seg2 fg:color_fg)]($style)'
+
+[git_status]
+style       = "bg:color_seg2 fg:color_fg"
+format      = '([ $all_status$ahead_behind ](bg:color_seg2 fg:color_fg))'
+conflicted  = "$count "
+ahead       = "$count"
+behind      = "$count"
+diverged    = "$count"
+up_to_date  = ""
+untracked   = "$count "
+stashed     = "$count "
+modified    = "$count "
+staged      = "$count "
+renamed     = "$count "
+deleted     = "$count "
+typechanged = "$count "
+
+[git_commit]
+only_detached      = true
+commit_hash_length = 8
+tag_disabled       = false
+tag_symbol         = '  '
+style              = 'bg:color_seg2 fg:color_fg'
+format             = '([ $hash$tag ](bg:color_seg2 fg:color_fg))'
+
+[git_metrics]
+added_style   = 'bg:color_seg2 fg:color_fg'
+deleted_style = 'bg:color_seg2 fg:color_fg'
+format        = '([+$added ]($added_style)[-$deleted ]($deleted_style))'
+disabled      = false
+
+[username]
+show_always = true
+style_user  = "bg:color_surface fg:color_text"
+style_root  = "bg:color_surface fg:color_err bold"
+format      = '[ $user ](bg:color_surface fg:color_text)'
+
+[hostname]
+ssh_only = false
+style    = "bg:color_surface fg:color_text"
+format   = "[ $hostname ](bg:color_surface fg:color_text)"
+
+[directory]
+style             = "bg:color_seg1 fg:color_fg"
+format            = "[ $read_only$path ]($style)"
+read_only         = '󰌾 '
+home_symbol       = " "
+truncation_length = 0
+truncation_symbol = ""
+truncate_to_repo  = false
+
+[time]
+disabled = false
+style    = "bg:color_seg6 fg:color_fg"
+format   = '[ $time ](bg:color_seg6 fg:color_fg)'
+
+[memory_usage]
+disabled  = false
+threshold = -1
+style     = "bg:color_seg1 fg:color_fg"
+format    = '[ 󰍛 ${ram_pct} ](bg:color_seg1 fg:color_fg)'
+
+[custom.cpu_load]
+description = "1-minute normalized CPU load %"
+command     = "awk -v n=$(nproc) '{printf \"%.0f%%\", ($1/n)*100}' /proc/loadavg"
+symbol      = "󰻠"
+style       = "bg:color_seg2 fg:color_fg"
+format      = '[ $symbol $output ](bg:color_seg2 fg:color_fg)'
+when        = "true"
+
+[custom.disk_usage]
+description = "Used % of root filesystem"
+command     = "df -h / | awk 'NR==2{print $5}'"
+symbol      = "󰋊"
+style       = "bg:color_seg3 fg:color_fg"
+format      = '[ $symbol $output ](bg:color_seg3 fg:color_fg)'
+when        = "true"
+
+[cmd_duration]
+style    = "bg:color_seg4 fg:color_fg"
+format   = '[  $duration ](bg:color_seg4 fg:color_fg)'
+disabled = false
+
+[cpp]
+symbol = ""
+style  = "bg:color_seg3 fg:color_fg"
+format = '[ $symbol $version ](bg:color_seg3 fg:color_fg)'
+
+[buf]
+symbol = ""
+style  = "bg:none fg:color_seg3"
+format = '[ $symbol $version ](bg:none fg:color_seg3)'
+
+[bun]
+symbol = ""
+style  = "bg:none fg:color_seg3"
+format = '[ $symbol $version ](bg:none fg:color_seg3)'
+
+[c]
+symbol = ""
+style  = "bg:none fg:color_seg3"
+format = '[ $symbol $version ](bg:none fg:color_seg3)'
+
+[cmake]
+symbol = ""
+style  = "bg:none fg:color_seg3"
+format = '[ $symbol $version ](bg:none fg:color_seg3)'
+
+[cobol]
+symbol = "⚙️"
+style  = "bg:none fg:color_seg3"
+format = '[ $symbol $version ](bg:none fg:color_seg3)'
+
+[conda]
+symbol = ""
+style  = "bg:none fg:color_seg3"
+format = '[ $symbol $version ](bg:none fg:color_seg3)'
+
+[crystal]
+symbol = ""
+style  = "bg:none fg:color_seg3"
+format = '[ $symbol $version ](bg:none fg:color_seg3)'
+
+[daml]
+symbol = "𝜦"
+style  = "bg:none fg:color_seg3"
+format = '[ $symbol $version ](bg:none fg:color_seg3)'
+
+[dart]
+symbol = ""
+style  = "bg:none fg:color_seg3"
+format = '[ $symbol $version ](bg:none fg:color_seg3)'
+
+[deno]
+symbol = ""
+style  = "bg:none fg:color_seg3"
+format = '[ $symbol $version ](bg:none fg:color_seg3)'
+
+[dotnet]
+symbol = "󰪮"
+style  = "bg:none fg:color_seg3"
+format = '[ $symbol $version ](bg:none fg:color_seg3)'
+
+[elixir]
+symbol = ""
+style  = "bg:none fg:color_seg3"
+format = '[ $symbol $version ](bg:none fg:color_seg3)'
+
+[elm]
+symbol = ""
+style  = "bg:none fg:color_seg3"
+format = '[ $symbol $version ](bg:none fg:color_seg3)'
+
+[erlang]
+symbol = ""
+style  = "bg:none fg:color_seg3"
+format = '[ $symbol $version ](bg:none fg:color_seg3)'
+
+[fennel]
+symbol = ""
+style  = "bg:none fg:color_seg3"
+format = '[ $symbol $version ](bg:none fg:color_seg3)'
+
+[fortran]
+symbol = "󱈚"
+style  = "bg:none fg:color_seg3"
+format = '[ $symbol $version ](bg:none fg:color_seg3)'
+
+[gleam]
+symbol = "GLEAM"
+style  = "bg:none fg:color_seg3"
+format = '[ $symbol $version ](bg:none fg:color_seg3)'
+
+[golang]
+symbol = ""
+style  = "bg:none fg:color_seg3"
+format = '[ $symbol $version ](bg:none fg:color_seg3)'
+
+[gradle]
+symbol = ""
+style  = "bg:none fg:color_seg3"
+format = '[ $symbol $version ](bg:none fg:color_seg3)'
+
+[haxe]
+symbol = ""
+style  = "bg:none fg:color_seg3"
+format = '[ $symbol $version ](bg:none fg:color_seg3)'
+
+[helm]
+symbol = ""
+style  = "bg:none fg:color_seg3"
+format = '[ $symbol $version ](bg:none fg:color_seg3)'
+
+[haskell]
+symbol = ""
+style  = "bg:none fg:color_seg3"
+format = '[ $symbol $version ](bg:none fg:color_seg3)'
+
+[java]
+symbol = "☕"
+style  = "bg:none fg:color_seg3"
+format = '[ $symbol $version ](bg:none fg:color_seg3)'
+
+[julia]
+symbol = "ஃ"
+style  = "bg:none fg:color_seg3"
+format = '[ $symbol $version ](bg:none fg:color_seg3)'
+
+[kotlin]
+symbol = ""
+style  = "bg:none fg:color_seg3"
+format = '[ $symbol $version ](bg:none fg:color_seg3)'
+
+[lua]
+symbol = ""
+style  = "bg:none fg:color_seg3"
+format = '[ $symbol $version ](bg:none fg:color_seg3)'
+
+[maven]
+symbol = ""
+style  = "bg:none fg:color_seg3"
+format = '[ $symbol $version ](bg:none fg:color_seg3)'
+
+[meson]
+symbol = "󰔷"
+style  = "bg:none fg:color_seg3"
+format = '[ $symbol $version ](bg:none fg:color_seg3)'
+
+[mise]
+symbol = "󰰏"
+style  = "bg:none fg:color_seg3"
+format = '[ $symbol $version ](bg:none fg:color_seg3)'
+
+[mojo]
+symbol = "MOJO"
+style  = "bg:none fg:color_seg3"
+format = '[ $symbol $version ](bg:none fg:color_seg3)'
+
+[nats]
+symbol = "󰰒"
+style  = "bg:none fg:color_seg3"
+format = '[ $symbol $version ](bg:none fg:color_seg3)'
+
+[nim]
+symbol = ""
+style  = "bg:none fg:color_seg3"
+format = '[ $symbol $version ](bg:none fg:color_seg3)'
+
+[nix_shell]
+symbol = ""
+style  = "bg:none fg:color_seg3"
+format = '[ $symbol $version ](bg:none fg:color_seg3)'
+
+[nodejs]
+symbol = "󰎙"
+style  = "bg:none fg:color_seg3"
+format = '[ $symbol $version ](bg:none fg:color_seg3)'
+
+[ocaml]
+symbol = ""
+style  = "bg:none fg:color_seg3"
+format = '[ $symbol $version ](bg:none fg:color_seg3)'
+
+[odin]
+symbol = "ODIN"
+style  = "bg:none fg:color_seg3"
+format = '[ $symbol $version ](bg:none fg:color_seg3)'
+
+[opa]
+symbol = ""
+style  = "bg:none fg:color_seg3"
+format = '[ $symbol $version ](bg:none fg:color_seg3)'
+
+[package]
+symbol = "󰏗"
+style  = "bg:none fg:color_seg3"
+format = '[ $symbol $version ](bg:none fg:color_seg3)'
+
+[perl]
+symbol = ""
+style  = "bg:none fg:color_seg3"
+format = '[ $symbol $version ](bg:none fg:color_seg3)'
+
+[php]
+symbol = ""
+style  = "bg:none fg:color_seg3"
+format = '[ $symbol $version ](bg:none fg:color_seg3)'
+
+[pulumi]
+symbol = ""
+style  = "bg:none fg:color_seg3"
+format = '[ $symbol $version ](bg:none fg:color_seg3)'
+
+[purescript]
+symbol = ""
+style  = "bg:none fg:color_seg3"
+format = '[ $symbol $version ](bg:none fg:color_seg3)'
+
+[python]
+symbol = ""
+style  = "bg:none fg:color_seg3"
+format = '[ $symbol $version \($virtualenv\) ](bg:none fg:color_seg3)'
+
+[quarto]
+symbol = "QUARTO"
+style  = "bg:none fg:color_seg3"
+format = '[ $symbol $version ](bg:none fg:color_seg3)'
+
+[raku]
+symbol = ""
+style  = "bg:none fg:color_seg3"
+format = '[ $symbol $version ](bg:none fg:color_seg3)'
+
+[red]
+symbol = "RED"
+style  = "bg:none fg:color_seg3"
+format = '[ $symbol $version ](bg:none fg:color_seg3)'
+
+[rlang]
+symbol = "󰟔"
+style  = "bg:none fg:color_seg3"
+format = '[ $symbol $version ](bg:none fg:color_seg3)'
+
+[ruby]
+symbol = ""
+style  = "bg:none fg:color_seg3"
+format = '[ $symbol $version ](bg:none fg:color_seg3)'
+
+[scala]
+symbol = ""
+style  = "bg:none fg:color_seg3"
+format = '[ $symbol $version ](bg:none fg:color_seg3)'
+
+[rust]
+symbol = ""
+style  = "bg:none fg:color_seg3"
+format = '[ $symbol $version ](bg:none fg:color_seg3)'
+
+[spack]
+symbol = ""
+style  = "bg:none fg:color_seg3"
+format = '[ $symbol $version ](bg:none fg:color_seg3)'
+
+[swift]
+symbol = ""
+style  = "bg:none fg:color_seg3"
+format = '[ $symbol $version ](bg:none fg:color_seg3)'
+
+[typst]
+symbol = ""
+style  = "bg:none fg:color_seg3"
+format = '[ $symbol $version ](bg:none fg:color_seg3)'
+
+[vagrant]
+symbol = ""
+style  = "bg:none fg:color_seg3"
+format = '[ $symbol $version ](bg:none fg:color_seg3)'
+
+[vlang]
+symbol = ""
+style  = "bg:none fg:color_seg3"
+format = '[ $symbol $version ](bg:none fg:color_seg3)'
+
+[xmake]
+symbol = "󰰰"
+style  = "bg:none fg:color_seg3"
+format = '[ $symbol $version ](bg:none fg:color_seg3)'
+
+[zig]
+symbol = ""
+style  = "bg:none fg:color_seg3"
+format = '[ $symbol $version ](bg:none fg:color_seg3)'
+
+[aws]
+symbol = "󰸏"
+style  = "bg:none fg:color_seg4"
+format = '[ $symbol $profile ](bg:none fg:color_seg4)'
+
+[azure]
+symbol = ""
+style  = "bg:none fg:color_seg4"
+format = '[ $symbol $subscription ](bg:none fg:color_seg4)'
+
+[container]
+symbol = "󰡨"
+style  = "bg:none fg:color_seg4"
+format = '[ $symbol $context ](bg:none fg:color_seg4)'
+
+[docker_context]
+symbol = "󰡨"
+style  = "bg:none fg:color_seg4"
+format = '[ $symbol $context ](bg:none fg:color_seg4)'
+
+[gcloud]
+symbol = "󱇶"
+style  = "bg:none fg:color_seg4"
+format = '[ $symbol $account ](bg:none fg:color_seg4)'
+
+[guix_shell]
+symbol = ""
+style  = "bg:none fg:color_seg4"
+format = '[ $symbol $context ](bg:none fg:color_seg4)'
+
+[kubernetes]
+symbol = ""
+style  = "bg:none fg:color_seg4"
+format = '[ $symbol $context ](bg:none fg:color_seg4)'
+
+[terraform]
+symbol = ""
+style  = "bg:none fg:color_seg4"
+format = '[ $symbol $version ](bg:none fg:color_seg4)'
+
+[netns]
+symbol = ""
+style  = "bg:none fg:color_seg4"
+format = '[ $symbol $name ](bg:none fg:color_seg4)'
+
+[openstack]
+symbol = ""
+style  = "bg:none fg:color_seg4"
+format = '[ $symbol $name ](bg:none fg:color_seg4)'
+
+[pixi]
+symbol = "󰰘"
+style  = "bg:none fg:color_seg4"
+format = '[ $symbol $context ](bg:none fg:color_seg4)'
+
+[singularity]
+symbol = "󰯭"
+style  = "bg:none fg:color_seg4"
+format = '[ $symbol $context ](bg:none fg:color_seg4)'
+
+[battery]
+disabled           = true
+full_symbol        = "󰁹"
+charging_symbol    = "󰂄"
+discharging_symbol = "󰁽"
+empty_symbol       = "󰂎"
+format             = '[ $symbol $percentage ](bg:color_seg6 fg:color_fg) '
+
+[[battery.display]]
+threshold = 100
+style     = "bg:color_seg6 fg:color_fg"
+
+[os]
+disabled = false
+style    = "bg:color_seg0 fg:color_bg"
+format   = "[ $symbol ]($style)"
+
+[os.symbols]
+AIX              = "➿"
+Alpaquita        = ""
+Alpine           = ""
+AlmaLinux        = ""
+ALTLinux         = "Ⓐ"
+Amazon           = ""
+Android          = ""
+AOSC             = "🐱"
+Arch             = ""
+Artix            = ""
+Bluefin          = "🐟"
+CachyOS          = ""
+CentOS           = ""
+Debian           = ""
+DragonFly        = ""
+Elementary       = "🍏"
+Emscripten       = ""
+EndeavourOS      = ""
+Fedora           = ""
+FreeBSD          = ""
+Garuda           = "󰛓"
+Gentoo           = ""
+HardenedBSD      = "󰞌"
+Illumos          = ""
+Ios              = "📱"
+InstantOS        = "⏲️"
+Kali             = ""
+Linux            = ""
+Mabox            = ""
+Macos            = ""
+Manjaro          = ""
+Mariner          = ""
+MidnightBSD      = ""
+Mint             = ""
+NetBSD           = ""
+NixOS            = ""
+Nobara           = ""
+OpenBSD          = ""
+OpenCloudOS      = ""
+openEuler        = ""
+openSUSE         = ""
+OracleLinux      = ""
+PikaOS           = "🐤"
+Pop              = ""
+Raspbian         = ""
+Redhat           = ""
+RedHatEnterprise = ""
+Redox            = "󰀘"
+RockyLinux       = ""
+Solus            = "󰠳"
+SUSE             = ""
+Ubuntu           = ""
+Ultramarine      = "󰼮"
+Unknown          = ""
+Void             = ""
+Windows          = ""
+Zorin            = "🔹"
+
+[shell]
+disabled             = false
+bash_indicator       = ''
+fish_indicator       = '󰈺'
+zsh_indicator        = "󰰶"
+powershell_indicator = ''
+cmd_indicator        = ''
+ion_indicator        = ''
+elvish_indicator     = "󰘧"
+tcsh_indicator       = "󰰤"
+nu_indicator         = "❯"
+xonsh_indicator      = ""
+unknown_indicator    = ''
+style                = "bg:color_seg0 fg:color_fg"
+format               = '[ $indicator ](bg:color_seg0 fg:color_fg)'
+
+[sudo]
+symbol   = ''
+style    = "bg:color_seg0 fg:color_fg"
+format   = '[ $symbol ](bg:color_seg0 fg:color_fg)'
+disabled = false
+
+[shlvl]
+symbol   = ''
+style    = "bg:color_seg0 fg:color_fg"
+format   = '[ $symbol $shlvl ](bg:color_seg0 fg:color_fg)'
+disabled = false
+
+[status]
+disabled = false
+format   = '[ $status:$common_meaning ](bg:color_seg6 fg:color_err)'
+
+[jobs]
+symbol           = ''
+number_threshold = 1
+symbol_threshold = 1
+style            = "bg:color_seg6 fg:color_fg"
+format           = '[ $symbol $number ](bg:color_seg6 fg:color_fg)'
+disabled         = false
+
+[fill]
+symbol = '·'
+style  = 'fg:color_seg6'
+
+[character]
+success_symbol = '[❯](bold blink fg:color_ok)'
+error_symbol   = '[❯](bold blink fg:color_err)'
+vimcmd_symbol  = '[❯](bold fg:color_ok)'

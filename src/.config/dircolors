@@ -1,0 +1,404 @@
+# ~/.dircolors — static 16-color ANSI dircolors (follows active Gogh terminal palette).
+# Edit src/.config/dircolors in the dotfiles repo.
+
+COLOR tty
+
+TERM ansi
+TERM color_xterm
+TERM color-xterm
+TERM con132x25
+TERM con132x30
+TERM con132x43
+TERM con132x60
+TERM con80x25
+TERM con80x28
+TERM con80x30
+TERM con80x43
+TERM con80x50
+TERM con80x60
+TERM cons25
+TERM console
+TERM cygwin
+TERM dtterm
+TERM Eterm
+TERM eterm-color
+TERM gnome
+TERM gnome-256color
+TERM jfbterm
+TERM konsole
+TERM kterm
+TERM linux
+TERM linux-c
+TERM mach-color
+TERM mlterm
+TERM nxterm
+TERM putty
+TERM rxvt
+TERM rxvt-256color
+TERM rxvt-cygwin
+TERM rxvt-cygwin-native
+TERM rxvt-unicode
+TERM rxvt-unicode256
+TERM rxvt-unicode-256color
+TERM screen
+TERM screen-256color
+TERM screen-256color-bce
+TERM screen-bce
+TERM screen.linux
+TERM screen-w
+TERM vt100
+TERM xterm
+TERM xterm-16color
+TERM xterm-256color
+TERM xterm-88color
+TERM xterm-color
+TERM xterm-debian
+
+EIGHTBIT 1
+
+# ── File types ────────────────────────────────────────────────
+NORMAL 00
+FILE   00
+DIR    0;34
+LINK   0;36
+
+FIFO 37;44
+SOCK 37;44
+DOOR 37;44
+BLK  37;44
+CHR  37;44
+
+ORPHAN  05;30;45
+MISSING 05;30;45
+STICKY_OTHER_WRITABLE 30;46
+OTHER_WRITABLE        30;46
+
+# ── Executables ───────────────────────────────────────────────
+EXEC   01;32
+.cmd   0;32
+.exe   0;32
+.com   0;32
+.bat   0;32
+.app   0;32
+
+# ── Source code ───────────────────────────────────────────────
+.C     0;33
+.c     0;33
+.cc    0;33
+.csh   0;33
+.css   0;33
+.cxx   0;33
+.el    0;33
+.h     0;33
+.hs    0;33
+.htm   0;33
+.html  0;33
+.java  0;33
+.js    0;33
+.man   0;33
+.objc  0;33
+.php   0;33
+.pl    0;33
+.pm    0;33
+.pod   0;33
+.py    0;33
+.rb    0;33
+.rdf   0;33
+.sh    0;33
+.shtml 0;33
+.tex   0;33
+.vim   0;33
+.xml   0;33
+.zsh   0;33
+.json  0;33
+.ts    0;33
+.tsx   0;33
+.lua   0;33
+.go    0;33
+.rs    0;33
+.kt    0;33
+.kts   0;33
+.swift 0;33
+.dart  0;33
+.ex    0;33
+.exs   0;33
+.clj   0;33
+.cljs  0;33
+.r     0;33
+.R     0;33
+.jl    0;33
+.zig   0;33
+.nim   0;33
+.cr    0;33
+.scala 0;33
+.sc    0;33
+.groovy 0;33
+.ml    0;33
+.mli   0;33
+.fs    0;33
+.fsx   0;33
+.cs    0;33
+.d     0;33
+.v     0;33
+.ipynb 0;33
+
+# ── Text & config ─────────────────────────────────────────────
+.txt   0;00
+.org   0;00
+.md    0;00
+.mkd   0;00
+.yaml  0;00
+.yml   0;00
+.toml  0;00
+.tf    0;00
+.tfvars 0;00
+.k8s.yaml 0;00
+
+.ini      0;00
+.conf     0;00
+.cfg      0;00
+.config   0;00
+.properties 0;00
+.editorconfig 0;00
+.gitignore    0;00
+.gitattributes 0;00
+.gitmodules   0;00
+.dockerignore 0;00
+.npmrc        0;00
+.yarnrc       0;00
+
+# env files: bold+archive colour as a "caution" signal
+.env        01;31
+.env.local  01;31
+
+# ── Images ────────────────────────────────────────────────────
+.bmp   01;35
+.cgm   01;35
+.dl    01;35
+.dvi   01;35
+.emf   01;35
+.eps   01;35
+.gif   01;35
+.jpeg  01;35
+.jpg   01;35
+.JPG   01;35
+.mng   01;35
+.pbm   01;35
+.pcx   01;35
+.pgm   01;35
+.png   01;35
+.ppm   01;35
+.pps   01;35
+.ppsx  01;35
+.ps    01;35
+.svg   01;35
+.svgz  01;35
+.tga   01;35
+.tif   01;35
+.tiff  01;35
+.xbm   01;35
+.xcf   01;35
+.xpm   01;35
+.xwd   01;35
+.yuv   01;35
+
+# ── Audio ─────────────────────────────────────────────────────
+.aac   01;95
+.au    01;95
+.flac  01;95
+.mid   01;95
+.midi  01;95
+.mka   01;95
+.mp3   01;95
+.mpa   01;95
+.ogg   01;95
+.ra    01;95
+.wav   01;95
+
+# ── Video ─────────────────────────────────────────────────────
+.anx   01;95
+.asf   01;95
+.avi   01;95
+.axv   01;95
+.flc   01;95
+.fli   01;95
+.flv   01;95
+.gl    01;95
+.m2v   01;95
+.m4v   01;95
+.mkv   01;95
+.mov   01;95
+.mp4   01;95
+.mp4v  01;95
+.mpeg  01;95
+.mpg   01;95
+.nuv   01;95
+.ogm   01;95
+.ogv   01;95
+.ogx   01;95
+.qt    01;95
+.rm    01;95
+.rmvb  01;95
+.swf   01;95
+.vob   01;95
+.wmv   01;95
+.webm  01;95
+.webp  01;35
+.opus  01;95
+.wma   01;95
+.aiff  01;95
+.m3u   01;95
+.m3u8  01;95
+
+# ── Documents ─────────────────────────────────────────────────
+.doc   0;36
+.docx  0;36
+.rtf   0;36
+.dot   0;36
+.dotx  0;36
+.xls   0;36
+.xlsx  0;36
+.ppt   0;36
+.pptx  0;36
+.fla   0;36
+.psd   0;36
+.pdf   0;36
+.epub  0;36
+.djvu  0;36
+.mobi  0;36
+.odt   0;36
+.ods   0;36
+.odp   0;36
+.cbz   0;36
+.cbr   0;36
+
+# ── Archives ─────────────────────────────────────────────────
+.7z    0;31
+.apk   0;31
+.arj   0;31
+.bin   0;31
+.bz    0;31
+.bz2   0;31
+.cab   0;31
+.deb   0;31
+.dmg   0;31
+.gem   0;31
+.gz    0;31
+.iso   0;31
+.jar   0;31
+.msi   0;31
+.rar   0;31
+.rpm   0;31
+.tar   0;31
+.tbz   0;31
+.tbz2  0;31
+.tgz   0;31
+.tx    0;31
+.war   0;31
+.xpi   0;31
+.xz    0;31
+.z     0;31
+.Z     0;31
+.zip   0;31
+.zst   0;31
+.lz4   0;31
+.lz    0;31
+.lzma  0;31
+.lzo   0;31
+.whl   0;31
+.snap  0;31
+
+# ── Unimportant ───────────────────────────────────────────────
+.bash_history                 03;90
+.dircolors                    03;90
+.minttyrc                     03;90
+.bashrc                       03;90
+.gitconfig                    03;90
+.sudo_as_admin_successful     03;90
+.profile                      03;90
+.bash_logout                  03;90
+.bash_profile                 03;90
+.inputrc                      03;90
+.wget-hsts                    03;90
+.lesshst                      03;90
+.python_history                 03;90
+.Xauthority                   03;90
+.selected_editor                03;90
+.netrc                        03;90
+*#     0;90
+*~     0;90
+.log   0;90
+*,v    01;90
+.BAK   01;90
+.DIST  01;90
+.OFF   01;90
+.OLD   01;90
+.ORIG  01;90
+.bak   01;90
+.dist  01;90
+.off   01;90
+.old   01;90
+.orig  01;90
+.swo   01;90
+.swp   01;90
+
+# ── Data ─────────────────────────────────────────────────────
+.csv      0;00
+.tsv      0;00
+.jsonl    0;00
+.ndjson   0;00
+.sql      0;00
+.parquet  0;00
+.avro     0;00
+.pkl      0;00
+.pickle   0;00
+.npy      0;00
+.npz      0;00
+.h5       0;00
+.hdf5     0;00
+.feather  0;00
+.db       0;33
+.sqlite   0;33
+.sqlite3  0;33
+
+# ── Templates ─────────────────────────────────────────────────
+.j2        0;00
+.jinja     0;00
+.jinja2    0;00
+.tmpl      0;00
+.tpl       0;00
+.mustache  0;00
+.hbs       0;00
+
+# ── Certificates & keys  (bold: treat as sensitive) ──────────
+.pem   01;31
+.crt   01;31
+.key   01;31
+.cert  01;31
+.ca    01;31
+.p12   01;31
+.pfx   01;31
+.der   01;31
+.csr   01;31
+.pub   0;00
+
+# ── Build artifacts  (dimmed: generated files) ───────────────
+.o     0;90
+.obj   0;90
+.a     0;90
+.so    0;90
+.dylib 0;90
+.dll   0;90
+.class 0;90
+.pyc   0;90
+.pyo   0;90
+.pyd   0;90
+.cache 0;90
+
+# ── Named build & infra files ─────────────────────────────────
+*Makefile     0;00
+*makefile     0;00
+*CMakeLists.txt 0;00
+*Dockerfile   0;00
+*Vagrantfile  0;00
+*Jenkinsfile  0;00

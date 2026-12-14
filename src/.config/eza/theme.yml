@@ -1,0 +1,85 @@
+# eza theme — static 16-color ANSI (follows active Gogh terminal palette).
+# Deployed to ~/.config/eza/theme.yml (Linux) or %APPDATA%\eza\theme.yml (Windows).
+
+colourful: true
+
+filekinds:
+  normal: { foreground: Default }
+  directory: { foreground: Blue, is_bold: true }
+  symlink: { foreground: Cyan }
+  pipe: { foreground: DarkGray }
+  block_device: { foreground: Yellow }
+  char_device: { foreground: Yellow }
+  socket: { foreground: DarkGray }
+  special: { foreground: Magenta }
+  executable: { foreground: Green, is_bold: true }
+  mount_point: { foreground: Blue, is_underline: true }
+
+perms:
+  user_read: { foreground: Yellow }
+  user_write: { foreground: Red }
+  user_execute_file: { foreground: Green }
+  user_execute_other: { foreground: Green }
+  group_read: { foreground: Default }
+  group_write: { foreground: Yellow }
+  group_execute: { foreground: Green }
+  other_read: { foreground: DarkGray }
+  other_write: { foreground: Yellow }
+  other_execute: { foreground: DarkGray }
+  special_user_file: { foreground: Magenta }
+  special_other: { foreground: DarkGray }
+  attribute: { foreground: DarkGray }
+
+size:
+  major: { foreground: DarkGray }
+  minor: { foreground: Blue }
+  number_byte: { foreground: Default }
+  number_kilo: { foreground: Default }
+  number_mega: { foreground: Blue }
+  number_giga: { foreground: Magenta }
+  number_huge: { foreground: Red }
+  unit_byte: { foreground: DarkGray }
+  unit_kilo: { foreground: DarkGray }
+  unit_mega: { foreground: Blue }
+  unit_giga: { foreground: Magenta }
+  unit_huge: { foreground: Red }
+
+users:
+  user_you: { foreground: Blue }
+  user_root: { foreground: Red, is_bold: true }
+  user_other: { foreground: Default }
+  group_yours: { foreground: DarkGray }
+  group_other: { foreground: DarkGray }
+  group_root: { foreground: Red }
+
+links:
+  normal: { foreground: Cyan }
+  multi_link_file: { foreground: Yellow }
+
+git:
+  new: { foreground: Green }
+  modified: { foreground: Yellow }
+  deleted: { foreground: Red }
+  renamed: { foreground: Blue }
+  typechange: { foreground: Magenta }
+  ignored: { foreground: DarkGray }
+  conflicted: { foreground: Red, is_bold: true }
+
+git_repo:
+  branch_main: { foreground: Blue, is_bold: true }
+  branch_other: { foreground: Magenta }
+  git_clean: { foreground: Green }
+  git_dirty: { foreground: Yellow }
+
+punctuation: { foreground: DarkGray }
+date: { foreground: DarkGray }
+inode: { foreground: DarkGray }
+blocks: { foreground: DarkGray }
+header: { foreground: Blue, is_underline: true }
+octal: { foreground: Yellow }
+flags: { foreground: DarkGray }
+
+symlink_path: { foreground: Cyan }
+control_char: { foreground: Red }
+broken_symlink: { foreground: Red, is_bold: true }
+broken_path_overlay: { foreground: Red, is_underline: true }

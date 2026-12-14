@@ -1,0 +1,27 @@
+#:schema https://yazi-rs.github.io/schemas/yazi.json
+# Yazi main configuration — managed by dotfiles.
+
+[mgr]
+ratio          = [1, 3, 4]
+linemode       = "mtime"
+show_hidden    = true
+sort_dir_first = true
+sort_sensitive = false
+
+[plugin]
+prepend_fetchers = [
+    { group = "git",         url = "*",  run = "git" },
+    { group = "git",         url = "*/", run = "git" },
+    { group = "repo-status", url = "*/", run = "repo-status" },
+]
+
+prepend_previewers = [
+    { url = "search://*",              run = "whatchanged" },
+    { url = "search://*/",             run = "whatchanged" },
+    { mime = "text/*",                 run = "bat" },
+    { mime = "application/json",       run = "bat" },
+    { mime = "application/javascript", run = "bat" },
+    { mime = "application/xml",        run = "bat" },
+    { mime = "application/x-yaml",     run = "bat" },
+    { mime = "application/toml",       run = "bat" },
+]

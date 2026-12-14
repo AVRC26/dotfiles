@@ -1,0 +1,3 @@
+# bat configuration — static 16-color ANSI (follows active Gogh terminal palette).
+--theme=ansi
+--decorations=always

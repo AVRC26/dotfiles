@@ -1,0 +1,44 @@
+# Lazygit configuration — static 16-color ANSI (follows active Gogh terminal palette).
+# Deployed to ~/.config/lazygit/config.yml (Linux) or %LOCALAPPDATA%\lazygit\config.yml (Windows).
+
+gui:
+  nerdFontsVersion: "3"
+  border: rounded
+  theme:
+    activeBorderColor:
+      - blue
+      - bold
+    inactiveBorderColor:
+      - default
+    searchingActiveBorderColor:
+      - yellow
+      - bold
+    optionsTextColor:
+      - blue
+    selectedLineBgColor:
+      - reverse
+    inactiveViewSelectedLineBgColor:
+      - black
+    cherryPickedCommitBgColor:
+      - cyan
+    cherryPickedCommitFgColor:
+      - black
+    markedBaseCommitBgColor:
+      - yellow
+    markedBaseCommitFgColor:
+      - black
+    unstagedChangesColor:
+      - red
+    defaultFgColor:
+      - default
+
+git:
+  diffRenderers:
+    - command: delta --paging=never --line-numbers --hyperlinks
+
+customCommands:
+  - key: "E"
+    context: "files"
+    description: "Open Diffview merge/diff UI in Neovim"
+    command: "nvim -c DiffviewOpen"
+    output: terminal

@@ -1,0 +1,146 @@
+#:schema https://yazi-rs.github.io/schemas/theme.json
+# Yazi theme — static 16-color ANSI (follows active Gogh terminal palette).
+# Deployed to ~/.config/yazi/theme.toml (Linux) or %APPDATA%\yazi\config\theme.toml (Windows).
+
+[mgr]
+cwd           = { fg = "blue", bold = true }
+find_keyword  = { fg = "yellow", bold = true, italic = true, underline = true }
+find_position = { fg = "magenta", bg = "reset", bold = true, italic = true }
+
+marker_copied   = { fg = "green", bg = "green" }
+marker_cut      = { fg = "red", bg = "red" }
+marker_marked   = { fg = "blue", bg = "blue" }
+marker_selected = { fg = "yellow", bg = "yellow" }
+
+count_copied   = { fg = "black", bg = "green" }
+count_cut      = { fg = "black", bg = "red" }
+count_selected = { fg = "black", bg = "yellow" }
+
+border_symbol = "│"
+border_style  = { fg = "darkgray" }
+
+[indicator]
+current = { reversed = true, bold = true }
+preview = { underline = true }
+
+[tabs]
+active   = { fg = "black", bg = "blue", bold = true }
+inactive = { fg = "blue", bg = "black" }
+
+[mode]
+normal_main = { fg = "black", bg = "blue", bold = true }
+normal_alt  = { fg = "blue", bg = "black" }
+
+select_main = { fg = "black", bg = "green", bold = true }
+select_alt  = { fg = "green", bg = "black" }
+
+unset_main  = { fg = "black", bg = "red", bold = true }
+unset_alt   = { fg = "red", bg = "black" }
+
+[status]
+overall   = { fg = "white", bg = "black" }
+sep_left  = { open = "", close = "" }
+sep_right = { open = "", close = "" }
+
+perm_sep   = { fg = "darkgray" }
+perm_type  = { fg = "blue" }
+perm_read  = { fg = "yellow" }
+perm_write = { fg = "red" }
+perm_exec  = { fg = "green" }
+
+progress_label  = { fg = "reset", bold = true }
+progress_normal = { fg = "blue", bg = "black" }
+progress_error  = { fg = "red", bg = "black" }
+
+[which]
+mask            = { bg = "black" }
+cand            = { fg = "blue" }
+rest            = { fg = "darkgray" }
+desc            = { fg = "white" }
+separator       = "  "
+separator_style = { fg = "darkgray" }
+
+[confirm]
+border  = { fg = "blue" }
+title   = { fg = "blue", bold = true }
+body    = { fg = "reset" }
+list    = { fg = "reset" }
+btn_yes = { fg = "black", bg = "green", bold = true }
+btn_no  = { fg = "white", bg = "black" }
+
+[spot]
+border   = { fg = "blue" }
+title    = { fg = "blue", bold = true }
+tbl_col  = { fg = "magenta" }
+tbl_cell = { fg = "yellow", bg = "black" }
+
+[notify]
+title_info  = { fg = "green" }
+title_warn  = { fg = "yellow" }
+title_error = { fg = "red" }
+
+[pick]
+border   = { fg = "blue" }
+active   = { fg = "magenta", bold = true }
+inactive = { fg = "reset" }
+
+[input]
+border   = { fg = "blue" }
+title    = { fg = "blue" }
+value    = { fg = "reset" }
+selected = { reversed = true }
+
+[cmp]
+border   = { fg = "blue" }
+active   = { fg = "black", bg = "blue", bold = true }
+inactive = { fg = "reset" }
+
+[tasks]
+border  = { fg = "blue" }
+title   = { fg = "blue", bold = true }
+hovered = { fg = "magenta", underline = true }
+
+[help]
+border  = { fg = "blue" }
+chord   = { fg = "blue" }
+action  = { fg = "magenta" }
+hovered = { fg = "black", bg = "blue", bold = true }
+
+[filetype]
+rules = [
+    # Symlinks & broken links
+    { is = "orphan", url = "*", fg = "red", bold = true },
+    { is = "link",   url = "*", fg = "cyan" },
+    # Directories (matches eza/dircolors)
+    { url = "*/", fg = "blue", bold = true },
+    # Executables
+    { is = "exec", url = "*", fg = "green", bold = true },
+    { url = "*.{cmd,exe,com,bat,app}", fg = "green" },
+    # Sensitive env, certificates & keys
+    { url = "{.env,.env.local}", fg = "red", bold = true },
+    { url = "*.{pem,crt,key,cert,ca,p12,pfx,der,csr}", fg = "red", bold = true },
+    # Unimportant dotfiles & build artifacts
+    { url = "{.bash_history,.dircolors,.minttyrc,.bashrc,.gitconfig,.sudo_as_admin_successful,.profile,.bash_logout,.bash_profile,.inputrc,.wget-hsts,.lesshst,.python_history,.Xauthority,.selected_editor,.netrc}", fg = "darkgray", italic = true },
+    { url = "*.{log,bak,BAK,dist,DIST,off,OFF,old,OLD,orig,ORIG,swo,swp,o,obj,a,so,dylib,dll,class,pyc,pyo,pyd,cache}", fg = "darkgray" },
+    { url = "{*~,*#}", fg = "darkgray" },
+    { url = "*,v", fg = "darkgray" },
+    # Source code
+    { url = "*.{C,c,cc,csh,css,cxx,el,h,hs,htm,html,java,js,man,objc,php,pl,pm,pod,py,rb,rdf,sh,shtml,tex,vim,xml,zsh,json,ts,tsx,lua,go,rs,kt,kts,swift,dart,ex,exs,clj,cljs,r,R,jl,zig,nim,cr,scala,sc,groovy,ml,mli,fs,fsx,cs,d,v,ipynb,db,sqlite,sqlite3}", fg = "yellow" },
+    # Text, config, data, templates & named infra files
+    { url = "*.{txt,org,md,mkd,yaml,yml,toml,tf,tfvars,ini,conf,cfg,config,properties,editorconfig,gitignore,gitattributes,gitmodules,dockerignore,npmrc,yarnrc,csv,tsv,jsonl,ndjson,sql,parquet,avro,pkl,pickle,npy,npz,h5,hdf5,feather,j2,jinja,jinja2,tmpl,tpl,mustache,hbs,pub}", fg = "reset" },
+    { url = "{.editorconfig,.gitignore,.gitattributes,.gitmodules,.dockerignore,.npmrc,.yarnrc,*Makefile,*makefile,*CMakeLists.txt,*Dockerfile,*Vagrantfile,*Jenkinsfile}", fg = "reset" },
+    # Documents
+    { url = "*.{doc,docx,rtf,dot,dotx,xls,xlsx,ppt,pptx,fla,psd,pdf,epub,djvu,mobi,odt,ods,odp,cbz,cbr}", fg = "cyan" },
+    { mime = "application/{pdf,doc,rtf,vnd.oasis.opendocument.*}", fg = "cyan" },
+    # Images
+    { url = "*.{bmp,cgm,dl,dvi,emf,eps,gif,jpeg,jpg,JPG,mng,pbm,pcx,pgm,png,ppm,pps,ppsx,ps,svg,svgz,tga,tif,tiff,webp,xbm,xcf,xpm,xwd,yuv}", fg = "magenta", bold = true },
+    { mime = "image/*", fg = "magenta", bold = true },
+    # Audio & Video media
+    { url = "*.{aac,au,flac,mid,midi,mka,mp3,mpa,ogg,ra,wav,anx,asf,avi,axv,flc,fli,flv,gl,m2v,m4v,mkv,mov,mp4,mp4v,mpeg,mpg,nuv,ogm,ogv,ogx,qt,rm,rmvb,swf,vob,wmv,webm,opus,wma,aiff,m3u,m3u8}", fg = "lightmagenta", bold = true },
+    { mime = "{audio,video}/*", fg = "lightmagenta", bold = true },
+    # Archives
+    { url = "*.{7z,apk,arj,bin,bz,bz2,cab,deb,dmg,gem,gz,iso,jar,msi,rar,rpm,tar,tbz,tbz2,tgz,tx,war,xpi,xz,z,Z,zip,zst,lz4,lz,lzma,lzo,whl,snap}", fg = "red" },
+    { mime = "application/{zip,rar,7z*,tar,gzip,xz,zstd,bzip*,lzma,compress,archive,cpio,arj,xar,ms-cab*}", fg = "red" },
+    # Fallback regular files
+    { url = "*", fg = "reset" },
+]
