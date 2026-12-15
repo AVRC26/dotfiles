@@ -317,7 +317,7 @@ if (( TEMPLATES_ONLY )); then
             printf '%s\033[49m\033[K\n' "${_sp//$_nl/${_esc}[49m${_esc}[K${_nl}}"
         done
     else
-        echo "preview-theme: starship not installed" >&2
+        if [[ -t 2 ]]; then printf '\033[0;31mERROR:\033[0m preview-theme: starship not installed\n' >&2; else printf 'ERROR: preview-theme: starship not installed\n' >&2; fi
         return 1
     fi
     return 0

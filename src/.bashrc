@@ -73,7 +73,7 @@ _dotfiles_load_theme_cli() {
     local helper="$HOME/.config/dotfiles-theme.sh"
     [[ -f "$helper" ]] || helper="${DOTFILES_DIR:-}/src/theme.sh"
     if [[ ! -f "$helper" ]]; then
-        echo "dotfiles: theme CLI not found ($helper)" >&2
+        if [[ -t 2 ]]; then printf '\033[0;31mERROR:\033[0m dotfiles: theme CLI not found (%s)\n' "$helper" >&2; else printf 'ERROR: dotfiles: theme CLI not found (%s)\n' "$helper" >&2; fi
         return 1
     fi
     source "$helper"

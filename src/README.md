@@ -102,7 +102,7 @@ sudo ./init-dotfiles.sh install user alice --theme "Catppuccin Mocha" --starship
 `set-theme` switches the active **[Gogh](https://github.com/Gogh-Co/Gogh)** scheme (1,279 dark & light schemes) in `< 5 ms` via pure Bash + **OSC 4/10/11/12** — zero Python required. Because every tool (Starship, Neovim, `bat`, `git-delta`, Lazygit, Yazi, `eza`, `dircolors`, `fzf`) uses static 16-color ANSI configs, switching themes updates every tool live across all open shells.
 
 **Full reference** → **[THEMES.md](THEMES.md)** covers:
-- `set-theme` / `Set-Theme` (`--theme`, `--list`, `--search`, `--random`, `--variant`, `--starship-template`, `--preview`, `-T -p`, `--update`)
+- `set-theme` / `Set-Theme` (`--theme`, `--list`, `--search`, `--random`, `--variant`, `--starship-template`, `--preview`, `-T -p`, `--fix`/`-x`, `--update`)
 - The shared 16-color ANSI slot contract (`0–15` + `default`), `DOTFILES_THEME_VARIANT`, and per-tool quirks/fixes
 - All 8 Starship prompt templates (`powerline`, `pills`, `nerd-font`, `dracula`, `seeker`, `moir`, `sanmue`, `sepan`)
 

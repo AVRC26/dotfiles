@@ -3,6 +3,16 @@
 
 _DOTFILES_GOGH_URL="https://raw.githubusercontent.com/Gogh-Co/Gogh/master/data/themes.json"
 
+_dot_info() {
+    if [[ -t 1 ]]; then printf '\033[0;36mINFO:\033[0m %s\n' "$*"; else printf 'INFO: %s\n' "$*"; fi
+}
+_dot_warn() {
+    if [[ -t 2 ]]; then printf '\033[0;33mWARN:\033[0m %s\n' "$*" >&2; else printf 'WARN: %s\n' "$*" >&2; fi
+}
+_dot_err() {
+    if [[ -t 2 ]]; then printf '\033[0;31mERROR:\033[0m %s\n' "$*" >&2; else printf 'ERROR: %s\n' "$*" >&2; fi
+}
+
 _dotfiles_gogh_update() {
     local tsv="${1:-$HOME/.config/gogh-themes.tsv}"
     mkdir -p "$(dirname "$tsv")"
@@ -37,18 +47,18 @@ _dotfiles_gogh_update() {
         }
     ' > "$tmp"; then
         rm -f "$tmp"
-        echo "set-theme: failed to fetch Gogh themes from $_DOTFILES_GOGH_URL" >&2
+        _dot_err "set-theme: failed to fetch Gogh themes from $_DOTFILES_GOGH_URL"
         return 1
     fi
     if [[ ! -s "$tmp" ]]; then
         rm -f "$tmp"
-        echo "set-theme: parsed 0 themes from Gogh themes.json" >&2
+        _dot_err "set-theme: parsed 0 themes from Gogh themes.json"
         return 1
     fi
     mv -f "$tmp" "$tsv"
     local count
     count=$(wc -l < "$tsv")
-    echo "INFO: Updated Gogh catalog ($count themes) → $tsv"
+    _dot_info "Updated Gogh catalog ($count themes) → $tsv"
 }
 
 _dotfiles_apply_starship_template() {
@@ -59,7 +69,7 @@ _dotfiles_apply_starship_template() {
     local sep=$''   # U+E0B0 powerline right-arrow
 
     if [[ ! -f "$src_tmpl" ]]; then
-        echo "set-theme: unknown starship template '$tmpl' (not found: $src_tmpl)" >&2
+        _dot_err "set-theme: unknown starship template '$tmpl' (not found: $src_tmpl)"
         return 1
     fi
     mkdir -p "$HOME/.config" "$HOME/.config/yazi"
@@ -106,15 +116,72 @@ _dotfiles_preview_theme() {
     local helper="$HOME/.config/dotfiles-preview-theme.sh"
     [[ -f "$helper" ]] || helper="${DOTFILES_DIR:-}/src/preview-theme.sh"
     if [[ ! -f "$helper" ]]; then
-        echo "set-theme: preview helper not found ($helper)" >&2
+        _dot_err "set-theme: preview helper not found ($helper)"
         return 1
     fi
     bash "$helper" "$@"
 }
 
+_dotfiles_analyze_theme_row() {
+    awk -F'|' '
+        function hex2dec(s,    i, c, n) {
+            s = tolower(s); n = 0
+            for (i = 1; i <= length(s); i++) {
+                c = index("0123456789abcdef", substr(s, i, 1)) - 1
+                n = n * 16 + (c < 0 ? 0 : c)
+            }
+            return n
+        }
+        function lum(h) {
+            return (299 * hex2dec(substr(h, 2, 2)) + 587 * hex2dec(substr(h, 4, 2)) + 114 * hex2dec(substr(h, 6, 2))) / 1000
+        }
+        function adiff(a, b) { return a > b ? a - b : b - a }
+        {
+            for (i = 1; i <= NF; i++) c[i] = $i
+            bg = lum(c[3]); fg = lum(c[4])
+            fixes = ""
+
+            # 1. Slot 7 (white) merged with slot 0 (black) -> copy from slot 15 or fg
+            if (adiff(lum(c[13]), lum(c[6])) < 35) {
+                if (adiff(lum(c[21]), lum(c[6])) >= 35) {
+                    c[13] = c[21]; fixes = fixes "7<-15, "
+                } else if (adiff(fg, lum(c[6])) >= 35) {
+                    c[13] = c[4]; fixes = fixes "7<-fg, "
+                }
+            }
+
+            # 2. Slot 8 (comments/dim) blends into bg -> copy from slot 7 or fg
+            if (adiff(lum(c[14]), bg) < 25) {
+                if (adiff(lum(c[13]), bg) >= 25) {
+                    c[14] = c[13]; fixes = fixes "8<-7, "
+                } else if (adiff(fg, bg) >= 25) {
+                    c[14] = c[4]; fixes = fixes "8<-fg, "
+                }
+            }
+
+            # 3. Normal (1-6) <-> Bright (9-14) fallback copies when one blends into bg
+            for (k = 1; k <= 6; k++) {
+                ni = k + 6; bi = k + 14
+                nl = lum(c[ni]); bl = lum(c[bi])
+                if (adiff(nl, bg) < 35 && adiff(bl, bg) >= 35) {
+                    c[ni] = c[bi]; fixes = fixes k "<-" (k + 8) ", "
+                } else if (adiff(bl, bg) < 35 && adiff(nl, bg) >= 35) {
+                    c[bi] = c[ni]; fixes = fixes (k + 8) "<-" k ", "
+                }
+            }
+
+            sub(/, $/, "", fixes)
+            out = c[1]
+            for (i = 2; i <= NF; i++) out = out "|" c[i]
+            print out
+            print fixes
+        }
+    ' <<< "$1"
+}
+
 set-theme() {
     local theme='' template='' variant='' search=''
-    local do_list=0 do_random=0 do_update=0 do_preview=0 do_all_templates=0 do_help=0
+    local do_list=0 do_random=0 do_update=0 do_preview=0 do_all_templates=0 do_fix=0 do_help=0
     local tsv="$HOME/.config/gogh-themes.tsv"
 
     while [[ $# -gt 0 ]]; do
@@ -133,10 +200,11 @@ set-theme() {
             --random|-r)            do_random=1;   shift ;;
             --update|-u)            do_update=1;   shift ;;
             --preview|-p)           do_preview=1;  shift ;;
+            --fix|-x)               do_fix=1;      shift ;;
             --help|-h)              do_help=1;     shift ;;
-            --*)  echo "set-theme: unknown option '$1'" >&2; return 1 ;;
+            --*)  _dot_err "set-theme: unknown option '$1'"; return 1 ;;
             *)  [[ -z "$theme" ]] && { theme="$1"; shift; continue; }
-                echo "set-theme: unexpected argument '$1'" >&2; return 1 ;;
+                _dot_err "set-theme: unexpected argument '$1'"; return 1 ;;
         esac
     done
 
@@ -146,6 +214,7 @@ Usage: set-theme [OPTIONS]
   --theme, -t NAME             Apply Gogh theme by name (case/slug-insensitive)
   --starship-template, -T [NAME] Switch Starship layout (dracula|moir|nerd-font|pills|powerline|sanmue|seeker|sepan); omit NAME with -p to preview all 8
   --preview, -p                Preview active theme, or temporarily preview -t/-r/-T without saving (+ optional ly/lg)
+  --fix, -x                    Apply suggested within-theme ANSI slot copies for broken Gogh themes (works with -p)
   --list, -l                   List Gogh themes with 16-color swatch strips
   --search, -s QUERY           Filter Gogh themes by substring
   --random, -r                 Apply a random Gogh theme
@@ -210,7 +279,7 @@ EOF
 
     if [[ -n "$template" ]]; then
         _dotfiles_apply_starship_template "$template" || return 1
-        echo "INFO: Starship template: $template"
+        _dot_info "Starship template: $template"
         if [[ -z "$theme" && -z "$search" ]] && (( !do_list && !do_random )); then
             (( do_preview )) && _dotfiles_preview_theme
             return 0
@@ -218,7 +287,7 @@ EOF
     fi
 
     if (( do_all_templates && !do_preview )); then
-        echo "set-theme: --starship-template requires a template name (or pass -p to preview all 8)" >&2
+        _dot_err "set-theme: --starship-template requires a template name (or pass -p to preview all 8)"
         return 1
     fi
 
@@ -275,25 +344,48 @@ EOF
     fi
 
     if [[ -z "$row" ]]; then
-        echo "set-theme: theme '$theme' not found — try: set-theme --search '$theme'" >&2
+        _dot_err "set-theme: theme '$theme' not found — try: set-theme --search '$theme'"
         return 1
     fi
+
+    local _fixed_row='' _fixes=''
+    {
+        IFS= read -r _fixed_row
+        IFS= read -r _fixes
+    } < <(_dotfiles_analyze_theme_row "$row")
 
     local IFS='|'
     local -a cols
     read -r -a cols <<< "$row"
-    local name="${cols[0]}" t_var="${cols[1]}" bg="${cols[2]}" fg="${cols[3]}" cur="${cols[4]}"
+    local name="${cols[0]}" t_var="${cols[1]}"
+
+    if (( do_fix )); then
+        if [[ -z "$_fixes" ]]; then
+            _dot_err "set-theme: '$name' has no detected contrast issues — --fix not needed"
+            return 1
+        fi
+        row="$_fixed_row"
+        read -r -a cols <<< "$row"
+    fi
+    local bg="${cols[2]}" fg="${cols[3]}" cur="${cols[4]}"
 
     local osc="$HOME/.config/osc-palette.sh"
     if (( do_preview || do_all_templates )); then
+        local _prev_rc=0
         if (( do_all_templates )); then
             DOTFILES_THEME_VARIANT="$t_var" DOTFILES_PREVIEW_NAME="$name" DOTFILES_PREVIEW_VARIANT="$t_var" DOTFILES_PREVIEW_ROW="$row" \
-                _dotfiles_preview_theme --starship-template
+                _dotfiles_preview_theme --starship-template || _prev_rc=$?
         else
             DOTFILES_THEME_VARIANT="$t_var" DOTFILES_PREVIEW_NAME="$name" DOTFILES_PREVIEW_VARIANT="$t_var" DOTFILES_PREVIEW_ROW="$row" \
-                _dotfiles_preview_theme
+                _dotfiles_preview_theme || _prev_rc=$?
         fi
-        return $?
+        if (( do_fix )); then
+            _dot_info "Previewed with slot fix ($name): $_fixes"
+        elif [[ -n "$_fixes" ]]; then
+            _dot_warn "'$name' has low-contrast ANSI slot(s) — suggested fix: $_fixes"
+            _dot_info "Re-run with -x/--fix to preview or apply (e.g. set-theme -t \"$name\" -p -x)"
+        fi
+        return $_prev_rc
     fi
 
     mkdir -p "$HOME/.config"
@@ -328,7 +420,15 @@ EOF
     else
         source "$osc"
     fi
-    echo "INFO: Applied: $name ($t_var)"
+    if (( do_fix )); then
+        _dot_info "Applied: $name ($t_var) [slot fix: $_fixes]"
+    else
+        _dot_info "Applied: $name ($t_var)"
+        if [[ -n "$_fixes" ]]; then
+            _dot_warn "'$name' has low-contrast ANSI slot(s) — suggested fix: $_fixes"
+            _dot_info "Re-run with -x/--fix to apply (e.g. set-theme -t \"$name\" -x)"
+        fi
+    fi
 }
 
 get-theme() {
@@ -336,7 +436,7 @@ get-theme() {
     local tmpl_file="$HOME/.config/dotfiles-starship-template"
 
     if [[ ! -f "$theme_file" ]]; then
-        echo "get-theme: no active theme — run set-theme first" >&2
+        _dot_err "get-theme: no active theme — run set-theme first"
         return 1
     fi
 

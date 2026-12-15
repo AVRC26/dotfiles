@@ -56,6 +56,7 @@ Monokai Pro|dark|#2d2a2e|#fcfcfa|#fcfcfa|#2d2a2e|#ff6188|#a9dc76|#ffd866|#fc9867
 Catppuccin Mocha|dark|#1e1e2e|#cdd6f4|#f5e0dc|#45475a|#f38ba8|#a6e3a1|#f9e2af|#89b4fa|#f5c2e7|#94e2d5|#bac2de|#585b70|#f38ba8|#a6e3a1|#f9e2af|#89b4fa|#f5c2e7|#94e2d5|#a6adc8
 Catppuccin Latte|light|#eff1f5|#4c4f69|#dc8a78|#5c5f77|#d20f39|#40a02b|#df8e1d|#1e66f5|#ea76cb|#179299|#acb0be|#6c6f85|#de293e|#49af3d|#eea02d|#456eff|#fe85d8|#2d9fa8|#bcc0cc
 Gruvbox Light|light|#fbf1c7|#3c3836|#3c3836|#fbf1c7|#cc241d|#98971a|#d79921|#458588|#b16286|#689d6a|#7c6f64|#928374|#9d0006|#79740e|#b57614|#076678|#8f3f71|#427b58|#3c3836
+Paris|dark|#1f142e|#faf5ff|#faf5ff|#1f142e|#f04f78|#4bd278|#ffe04a|#6df2ff|#c8a2ff|#6df2ff|#1f142e|#c8a2ff|#f04f78|#4bd278|#ffe04a|#6df2ff|#c8a2ff|#6df2ff|#faf5ff
 EOF
 cp "$SRC_DIR/.config/starship/"*.toml "$TMP_HOME/.config/starship/"
 cp "$SRC_DIR/theme.sh" "$TMP_HOME/.config/dotfiles-theme.sh"
@@ -173,6 +174,21 @@ assert_contains "-T -p previews powerline template" "$tmpl_prev_out" "── pow
 run_in_bashrc 'set-theme --theme "Catppuccin Latte"' >/dev/null 2>&1
 sanmue_light=$(<"$TMP_HOME/.config/starship.toml")
 assert_contains "sanmue switches to light palette on light theme" "$sanmue_light" "palette     = 'light'"
+
+printf '\n==> 6. Theme health warning & --fix (-x)\n'
+paris_warn=$(run_in_bashrc 'set-theme -t Paris -p' </dev/null 2>&1)
+assert_contains "broken theme emits WARN at end of preview" "$paris_warn" "WARN:"
+assert_contains "Paris suggests 7<-15 slot copy" "$paris_warn" "7<-15"
+
+paris_fix=$(run_in_bashrc 'set-theme -t Paris -x' 2>&1)
+assert_contains "--fix applies slot copy for broken theme" "$paris_fix" "slot fix: 7<-15"
+paris_osc=$(<"$TMP_HOME/.config/osc-palette.sh")
+assert_contains "--fix writes slot 15 hex into OSC 4;7" "$paris_osc" '_dot_osc "4;7;#faf5ff"'
+
+clean_fix=$(run_in_bashrc 'set-theme -t "Catppuccin Mocha" -x' 2>&1)
+clean_fix_rc=$?
+assert_ok "--fix on clean theme exits non-zero" test "$clean_fix_rc" -ne 0
+assert_contains "--fix on clean theme reports not needed" "$clean_fix" "not needed"
 
 printf '\n========================================\n'
 printf 'Passed: %d  Failed: %d\n' "$PASS_COUNT" "$FAIL_COUNT"

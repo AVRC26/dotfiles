@@ -85,6 +85,7 @@ set-theme --search catppuccin                   # search with live 16-color swat
 set-theme --list --variant dark                 # browse all dark Gogh schemes
 set-theme --random --variant dark               # apply a random dark scheme
 set-theme --preview                             # headless preview (+ optional ly/lg); -t NAME -p or -r -p previews without saving
+set-theme -t "Paris" -p -x                      # apply suggested within-theme ANSI slot copies for broken Gogh themes (-x/--fix)
 set-theme --update                              # refresh ~/.config/gogh-themes.tsv from Gogh
 get-theme                                       # show active theme, variant, and template
 ```

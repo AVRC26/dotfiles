@@ -44,6 +44,7 @@ set-theme --preview                             # headless preview of active the
 set-theme -t "Catppuccin Latte" -p              # temporary preview (sticks in scrollback via RGB lookup; active theme unchanged)
 set-theme -r -p                                 # temporary preview of a random theme
 set-theme -T -p                                 # preview all 8 Starship templates on active theme (-t NAME -T -p for another theme)
+set-theme -t "Paris" -p -x                      # preview/apply within-theme ANSI slot copies for broken Gogh themes (-x/--fix)
 set-theme --update                              # refresh ~/.config/gogh-themes.tsv from upstream Gogh
 get-theme                                       # show active theme, variant, and template
 ```
@@ -136,4 +137,4 @@ Static 16-Color ANSI Configs (Starship · Neovim · bat & delta · Lazygit · Ya
 - **Portable `awk`:** Never use GNU-awk-only `strtonum("0x...")` — all scripts use a portable POSIX `hex2dec()` helper.
 - **Sticky temporary previews:** Because OSC 4/10/11/12 is global to the terminal, restoring the active palette repaints scrollback. Temporary previews (`-t NAME -p`, `-r -p`, `-t NAME -T -p`) therefore pipe headless output through `_paint_preview_rgb()` (1:1 ANSI→Gogh RGB table lookup, zero color math) so each previewed block keeps its own `BG`, `FG`, and 16 colors in scrollback without altering the live terminal palette. Only interactive `ly`/`lg` (if opened via `y`) temporarily emits OSC and restores `~/.config/osc-palette.sh` on exit.
 - **Live reload of lazy-loaded CLI:** Once `set-theme` is called in an open shell, it stays loaded in memory; after editing `~/.config/dotfiles-theme.sh`, run `source ~/.config/dotfiles-theme.sh` in that shell.
-- **Upstream Gogh palette quality:** Because palettes are emitted untouched with no filtering, ~13% of community Gogh schemes assign near-background colors to ANSI bright slots `8–15` (e.g., `Minimal Kiwi Theme`), making comments/types/decorators unreadable. Re-run `set-theme -r` or pick a curated scheme from `set-theme --help`.
+- **Upstream Gogh palette quality & `--fix` (`-x`):** Because palettes are emitted untouched by default, 285 of 1,279 community Gogh schemes (22.3%) have at least one broken ANSI slot (21 merge slot `0`/`7` like `Paris`; 128 blend slot `8` into `bg`; 98 blend a normal slot `1–6`; 112 blend a bright slot `9–14` like `Minimal Kiwi Theme`). `set-theme` warns at the end of apply/preview with exact within-theme slot-copy suggestions (`7<-15`, `8<-7`, `9<-1`, etc.). Pass `-x`/`--fix` (works with `-p`) to apply those slot copies without inventing any new colors; `-x` errors on clean themes.
