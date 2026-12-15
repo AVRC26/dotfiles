@@ -77,12 +77,14 @@ Installs binaries to `~/.local/bin`. Existing tools on your PATH (`rg`, `fzf`, `
 Powered by **[Gogh](https://github.com/Gogh-Co/Gogh)** (1,279 terminal color schemes) driving live **OSC 4/10/11/12** across static 16-color ANSI configs for Neovim, Starship, `dircolors`, `eza`, `git`/`delta`, Lazygit, Yazi, `bat`, and `fzf` — **pure Bash, zero Python**:
 
 ```bash
+set-theme --help                                # classic themes with 16-color + cursor swatches
 set-theme --theme "Monokai Pro"                 # user default
 set-theme --theme "Catppuccin Mocha"            # or slug: catppuccin-mocha
 set-theme --theme "Gruvbox Light"               # root default
 set-theme --search catppuccin                   # search with live 16-color swatches
 set-theme --list --variant dark                 # browse all dark Gogh schemes
 set-theme --random --variant dark               # apply a random dark scheme
+set-theme --preview                             # headless preview (+ optional ly/lg); -t NAME -p or -r -p previews without saving
 set-theme --update                              # refresh ~/.config/gogh-themes.tsv from Gogh
 get-theme                                       # show active theme, variant, and template
 ```
@@ -92,6 +94,7 @@ Switch the prompt layout without changing the theme:
 ```bash
 set-theme --starship-template moir              # user default template
 set-theme --starship-template sanmue            # root default template
+set-theme -T -p                                 # preview all 8 Starship templates without saving
 # templates: powerline | pills | nerd-font | dracula | seeker | moir | sanmue | sepan
 ```
 
@@ -118,7 +121,7 @@ For **MobaXterm**, **macOS**, and detailed font setup see [src/README.md — Ter
 | **Yazi** | Terminal file manager (`ly` cd-on-exit wrapper) — plugins including `bat`, `git`, `repo-status`, `whatchanged`, `lazygit`, `starship`, `toggle-pane`, `smart-enter`, `vertical-layout` |
 | **Lazygit** | Interactive Git TUI (`lg`) with `git-delta` side-by-side diffs |
 | **git-delta** | Syntax-highlighted side-by-side Git diff pager |
-| **bat** | Syntax-highlighted file viewer (built-in or palette-generated `.tmTheme`), line numbers, and unstaged Git gutter |
+| **bat** | Syntax-highlighted file viewer (static 16-color `bat-ansi.tmTheme`), line numbers, and unstaged Git gutter |
 | **eza** | Modern file/tree listing (`ll`, `la`, `lt`) with Nerd Font icons and Git file/repo branch status (`--git`, `--git-repos`) |
 | **Live OSC palette sync** | `~/.config/osc-palette.sh` pushes `BG`, `TEXT`, cursor, and ANSI `0`–`15` via OSC 4/10/11/12 across open shells on OSC-capable terminals (Termius, Alacritty, WezTerm, Kitty, Windows Terminal) |
 | **ripgrep** | Fast grep, powers Telescope `live_grep` |

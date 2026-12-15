@@ -161,11 +161,11 @@ follow_symlinks = false
 
 [palettes.dark]
 color_seg0 = "red"
-color_seg1 = "yellow"
+color_seg1 = "blue"
 color_seg2 = "purple"
 color_seg3 = "green"
 color_seg4 = "cyan"
-color_seg5 = "blue"
+color_seg5 = "yellow"
 color_seg6 = "white"
 color_bg      = "black"
 color_surface = "black"
@@ -177,11 +177,11 @@ color_warn = "yellow"
 
 [palettes.light]
 color_seg0 = "red"
-color_seg1 = "yellow"
+color_seg1 = "blue"
 color_seg2 = "purple"
 color_seg3 = "green"
 color_seg4 = "cyan"
-color_seg5 = "blue"
+color_seg5 = "yellow"
 color_seg6 = "black"
 color_bg      = "black"
 color_surface = "black"

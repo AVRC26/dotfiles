@@ -9,7 +9,7 @@ This document is the comprehensive reference for everything in `src/`. For the q
 - [State files](#state-files)
 - [Profiles](#profiles)
 - [Theme system](#theme-system)
-- [Development — linting and tests](#development--linting-and-tests)
+- [Development — tests](#development--tests)
 - [Terminal font (Nerd Font)](#terminal-font-nerd-font)
 - [Neovim key bindings](#neovim-key-bindings)
 - [Yazi key bindings](#yazi-key-bindings)
@@ -72,11 +72,12 @@ All Linux installs (bare metal, VM, or WSL) use `src/` as the single dotfile sou
 
 | File | Contents |
 |------|---------|
-| `.bashrc` | History, PATH, aliases, pure-Bash Gogh `set-theme`/`get-theme`, `fzf --color=16`, `ly`, Starship init, OSC sync hook |
+| `.bashrc` | History, PATH, aliases, lazy loader for `set-theme`/`get-theme`, `fzf --color=16`, `ly`, Starship init, OSC sync hook, BCE prompt-streak fix |
+| `theme.sh` + `preview-theme.sh` | Deployed to `~/.config/dotfiles-theme.sh` and `~/.config/dotfiles-preview-theme.sh` — pure-Bash Gogh CLI and headless/RGB-sticky theme previewer |
 | `.gitconfig` | Git colours via include (`~/.config/git/theme.conf`), aliases, `editor = nvim` — no `[user]` block (prompted at install time) |
 | `.config/nvim/init.lua` + `colors/ansi.lua` | Neovim — lazy.nvim, vibrant 16-color ANSI colorscheme (`termguicolors = false`), all functional plugins |
 | `.config/nvim/lazy-lock.json` | Pinned plugin commit SHAs — run `:Lazy restore` to reproduce exact versions |
-| `.config/starship/` (8 templates) + static ANSI configs (`dircolors`, `git/theme.conf`, `lazygit/config.yml`, `yazi/theme.toml`, `bat/config`, `eza/theme.yml`) | Static 16-color ANSI configs driven live by Gogh OSC 4/10/11/12 |
+| `.config/starship/` (8 templates) + static ANSI configs (`dircolors`, `git/theme.conf`, `lazygit/config.yml`, `yazi/theme.toml`, `bat/config`, `bat/themes/bat-ansi.tmTheme`, `eza/theme.yml`) | Static 16-color ANSI configs driven live by Gogh OSC 4/10/11/12 |
 | `.minttyrc` | mintty terminal config (non-root only) |
 
 | Role | Default Gogh theme | Default Starship template |
@@ -101,8 +102,8 @@ sudo ./init-dotfiles.sh install user alice --theme "Catppuccin Mocha" --starship
 `set-theme` switches the active **[Gogh](https://github.com/Gogh-Co/Gogh)** scheme (1,279 dark & light schemes) in `< 5 ms` via pure Bash + **OSC 4/10/11/12** — zero Python required. Because every tool (Starship, Neovim, `bat`, `git-delta`, Lazygit, Yazi, `eza`, `dircolors`, `fzf`) uses static 16-color ANSI configs, switching themes updates every tool live across all open shells.
 
 **Full reference** → **[THEMES.md](THEMES.md)** covers:
-- `set-theme` / `Set-Theme` (`--theme`, `--list`, `--search`, `--random`, `--variant`, `--starship-template`, `--update`)
-- The shared 16-color ANSI slot contract (`0–15` + `default`) and `DOTFILES_THEME_VARIANT`
+- `set-theme` / `Set-Theme` (`--theme`, `--list`, `--search`, `--random`, `--variant`, `--starship-template`, `--preview`, `-T -p`, `--update`)
+- The shared 16-color ANSI slot contract (`0–15` + `default`), `DOTFILES_THEME_VARIANT`, and per-tool quirks/fixes
 - All 8 Starship prompt templates (`powerline`, `pills`, `nerd-font`, `dracula`, `seeker`, `moir`, `sanmue`, `sepan`)
 
 ---
