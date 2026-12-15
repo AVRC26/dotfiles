@@ -1,0 +1,349 @@
+# Gogh 16-color ANSI theme CLI (lazy-loaded by ~/.bashrc on set-theme / get-theme).
+# Deployed to ~/.config/dotfiles-theme.sh by init-dotfiles.sh.
+
+_DOTFILES_GOGH_URL="https://raw.githubusercontent.com/Gogh-Co/Gogh/master/data/themes.json"
+
+_dotfiles_gogh_update() {
+    local tsv="${1:-$HOME/.config/gogh-themes.tsv}"
+    mkdir -p "$(dirname "$tsv")"
+    local tmp
+    tmp=$(mktemp "${tsv}.XXXXXX") || return 1
+    if ! curl -fsSL "$_DOTFILES_GOGH_URL" | awk '
+        function val(line,    s) {
+            sub(/^[^:]*:[ \t]*"/, "", line)
+            sub(/"[ \t]*,?[ \t]*$/, "", line)
+            return line
+        }
+        /^[ \t]*\{/ { delete f; next }
+        /"name":/       { f["name"] = val($0); next }
+        /"variant":/    { f["variant"] = val($0); next }
+        /"background":/ { f["bg"] = val($0); next }
+        /"foreground":/ { f["fg"] = val($0); next }
+        /"cursor":/     { f["cursor"] = val($0); next }
+        /"color_[0-9][0-9]":/ {
+            k = $0; sub(/^[^"]*"/, "", k); sub(/".*$/, "", k)
+            f[k] = val($0); next
+        }
+        /^[ \t]*\}/ {
+            if (f["name"] != "" && f["bg"] != "" && f["fg"] != "" && f["color_01"] != "") {
+                v = (f["variant"] != "" ? f["variant"] : "dark")
+                cur = (f["cursor"] != "" ? f["cursor"] : f["fg"])
+                printf "%s|%s|%s|%s|%s", f["name"], v, f["bg"], f["fg"], cur
+                for (i = 1; i <= 16; i++) {
+                    printf "|%s", f[sprintf("color_%02d", i)]
+                }
+                printf "\n"
+            }
+        }
+    ' > "$tmp"; then
+        rm -f "$tmp"
+        echo "set-theme: failed to fetch Gogh themes from $_DOTFILES_GOGH_URL" >&2
+        return 1
+    fi
+    if [[ ! -s "$tmp" ]]; then
+        rm -f "$tmp"
+        echo "set-theme: parsed 0 themes from Gogh themes.json" >&2
+        return 1
+    fi
+    mv -f "$tmp" "$tsv"
+    local count
+    count=$(wc -l < "$tsv")
+    echo "INFO: Updated Gogh catalog ($count themes) → $tsv"
+}
+
+_dotfiles_apply_starship_template() {
+    local tmpl="$1"
+    local src_tmpl="$HOME/.config/starship/${tmpl}.toml"
+    local out_toml="$HOME/.config/starship.toml"
+    local yazi_toml="$HOME/.config/yazi/starship.toml"
+    local sep=$''   # U+E0B0 powerline right-arrow
+
+    if [[ ! -f "$src_tmpl" ]]; then
+        echo "set-theme: unknown starship template '$tmpl' (not found: $src_tmpl)" >&2
+        return 1
+    fi
+    mkdir -p "$HOME/.config" "$HOME/.config/yazi"
+    sed "s/{{SEP_TRANS}}/${sep}/g" "$src_tmpl" > "$out_toml"
+    echo "$tmpl" > "$HOME/.config/dotfiles-starship-template"
+
+    # Derive 1-line Yazi starship header (Row 2 only, $fill -> " ", add_newline = false)
+    awk '
+        /^format[ \t]*=[ \t]*"""/ { in_fmt = 1; saw_lb = 0; print; next }
+        in_fmt {
+            if ($0 ~ /"""/) {
+                in_fmt = 0
+                print
+                next
+            }
+            if ($0 ~ /\$line_break/) {
+                if (!saw_lb) { saw_lb = 1; next }
+                # Second $line_break starts $character row — stop emitting rows
+                saw_lb = 2; next
+            }
+            if (saw_lb == 1) {
+                gsub(/\$fill/, " ")
+                print
+            }
+            next
+        }
+        /^add_newline[ \t]*=/ { print "add_newline = false"; next }
+        { print }
+    ' "$out_toml" > "$yazi_toml"
+
+    _dotfiles_sync_starship_variant "${DOTFILES_THEME_VARIANT:-dark}"
+}
+
+_dotfiles_sync_starship_variant() {
+    local var="${1:-dark}" f
+    for f in "$HOME/.config/starship.toml" "$HOME/.config/yazi/starship.toml"; do
+        if [[ -f "$f" ]] && grep -q '^\[palettes\.light\]' "$f"; then
+            sed -i "s|^palette[[:space:]]*=.*|palette     = '${var}'|" "$f"
+        fi
+    done
+}
+
+_dotfiles_preview_theme() {
+    local helper="$HOME/.config/dotfiles-preview-theme.sh"
+    [[ -f "$helper" ]] || helper="${DOTFILES_DIR:-}/src/preview-theme.sh"
+    if [[ ! -f "$helper" ]]; then
+        echo "set-theme: preview helper not found ($helper)" >&2
+        return 1
+    fi
+    bash "$helper" "$@"
+}
+
+set-theme() {
+    local theme='' template='' variant='' search=''
+    local do_list=0 do_random=0 do_update=0 do_preview=0 do_all_templates=0 do_help=0
+    local tsv="$HOME/.config/gogh-themes.tsv"
+
+    while [[ $# -gt 0 ]]; do
+        case "$1" in
+            --theme|-t)             theme="$2";    shift 2 ;;
+            --starship-template|-T)
+                if [[ $# -ge 2 && "$2" != -* ]]; then
+                    template="$2"; shift 2
+                else
+                    do_all_templates=1; shift
+                fi
+                ;;
+            --variant|-v)           variant="$2";  shift 2 ;;
+            --search|-s)            search="$2";   shift 2 ;;
+            --list|-l)              do_list=1;     shift ;;
+            --random|-r)            do_random=1;   shift ;;
+            --update|-u)            do_update=1;   shift ;;
+            --preview|-p)           do_preview=1;  shift ;;
+            --help|-h)              do_help=1;     shift ;;
+            --*)  echo "set-theme: unknown option '$1'" >&2; return 1 ;;
+            *)  [[ -z "$theme" ]] && { theme="$1"; shift; continue; }
+                echo "set-theme: unexpected argument '$1'" >&2; return 1 ;;
+        esac
+    done
+
+    if (( do_help )) || { [[ -z "$theme" && -z "$template" && -z "$search" ]] && (( !do_list && !do_random && !do_update && !do_preview && !do_all_templates )); }; then
+        cat <<'EOF'
+Usage: set-theme [OPTIONS]
+  --theme, -t NAME             Apply Gogh theme by name (case/slug-insensitive)
+  --starship-template, -T [NAME] Switch Starship layout (dracula|moir|nerd-font|pills|powerline|sanmue|seeker|sepan); omit NAME with -p to preview all 8
+  --preview, -p                Preview active theme, or temporarily preview -t/-r/-T without saving (+ optional ly/lg)
+  --list, -l                   List Gogh themes with 16-color swatch strips
+  --search, -s QUERY           Filter Gogh themes by substring
+  --random, -r                 Apply a random Gogh theme
+  --variant, -v dark|light     Filter --list / --search / --random by variant
+  --update, -u                 Refresh ~/.config/gogh-themes.tsv from upstream Gogh
+EOF
+        local _classic_groups="Ayu:Ayu Dark|Ayu Mirage|Ayu Light;Catppuccin:Catppuccin Mocha|Catppuccin Macchiato|Catppuccin Frappe|Catppuccin Latte;Flexoki:Flexoki Dark|Flexoki Light;Gruvbox:Gruvbox Dark|Gruvbox Light;Kanagawa:Kanagawa Wave|Kanagawa Dragon|Kanagawa Lotus;Monokai Pro:Monokai Pro|Monokai Pro Machine|Monokai Pro Octagon|Monokai Pro Ristretto|Monokai Pro Spectrum|Monokai Pro Light;One Dark:One Dark|One Dark Pro|One Light;Tokyo Night:Tokyo Night Dark|Tokyo Night Terminal Storm|Tokyo Night Light"
+        printf '\nClassic themes (exact Gogh names — top: ANSI 0-7, bottom: ANSI 8-15 + cursor):\n'
+        if [[ -f "$tsv" ]]; then
+            awk -F'|' -v groups="$_classic_groups" '
+                function hex2dec(s,    i, c, n) {
+                    s = tolower(s); n = 0
+                    for (i = 1; i <= length(s); i++) {
+                        c = index("0123456789abcdef", substr(s, i, 1)) - 1
+                        n = n * 16 + (c < 0 ? 0 : c)
+                    }
+                    return n
+                }
+                function hexrgb(h) {
+                    return hex2dec(substr(h, 2, 2)) ";" hex2dec(substr(h, 4, 2)) ";" hex2dec(substr(h, 6, 2))
+                }
+                { rows[$1] = $0 }
+                END {
+                    ng = split(groups, grp, ";")
+                    for (g = 1; g <= ng; g++) {
+                        split(grp[g], kv, ":")
+                        printf "  %s:\n", kv[1]
+                        nt = split(kv[2], names, "|")
+                        for (k = 1; k <= nt; k++) {
+                            if (names[k] in rows) {
+                                split(rows[names[k]], cols, "|")
+                                printf "    \033[48;2;%sm \033[38;2;%sm%-28s\033[0m \033[2m%-5s\033[0m ", hexrgb(cols[3]), hexrgb(cols[4]), cols[1], cols[2]
+                                for (i = 6; i <= 13; i++) printf "\033[38;2;%sm██\033[0m", hexrgb(cols[i])
+                                printf "\n    \033[48;2;%sm \033[38;2;%sm█ \033[38;2;%sm%-26s\033[0m       ", hexrgb(cols[3]), hexrgb(cols[5]), hexrgb(cols[4]), "cursor"
+                                for (i = 14; i <= 21; i++) printf "\033[38;2;%sm██\033[0m", hexrgb(cols[i])
+                                printf "\n"
+                            } else {
+                                printf "    %s\n", names[k]
+                            }
+                        }
+                    }
+                }
+            ' "$tsv"
+        else
+            awk -v groups="$_classic_groups" 'BEGIN {
+                ng = split(groups, grp, ";")
+                for (g = 1; g <= ng; g++) {
+                    split(grp[g], kv, ":")
+                    printf "  %s:\n", kv[1]
+                    nt = split(kv[2], names, "|")
+                    for (k = 1; k <= nt; k++) printf "    %s\n", names[k]
+                }
+            }'
+        fi
+        return 0
+    fi
+
+    if (( do_update )); then
+        _dotfiles_gogh_update "$tsv" || return 1
+        [[ -z "$theme" && -z "$template" && -z "$search" ]] && (( !do_list && !do_random && !do_preview )) && return 0
+    fi
+
+    if [[ -n "$template" ]]; then
+        _dotfiles_apply_starship_template "$template" || return 1
+        echo "INFO: Starship template: $template"
+        if [[ -z "$theme" && -z "$search" ]] && (( !do_list && !do_random )); then
+            (( do_preview )) && _dotfiles_preview_theme
+            return 0
+        fi
+    fi
+
+    if (( do_all_templates && !do_preview )); then
+        echo "set-theme: --starship-template requires a template name (or pass -p to preview all 8)" >&2
+        return 1
+    fi
+
+    if (( do_all_templates )) && [[ -z "$theme" && -z "$search" ]] && (( !do_list && !do_random )); then
+        _dotfiles_preview_theme --starship-template
+        return $?
+    fi
+
+    if (( do_preview )) && [[ -z "$theme" && -z "$search" ]] && (( !do_list && !do_random )); then
+        _dotfiles_preview_theme
+        return $?
+    fi
+
+    if [[ ! -f "$tsv" ]]; then
+        _dotfiles_gogh_update "$tsv" || return 1
+    fi
+
+    if (( do_list )) || [[ -n "$search" ]]; then
+        awk -F'|' -v q="$(printf '%s' "$search" | tr '[:upper:]' '[:lower:]')" -v v="$variant" '
+            function hex2dec(s,    i, c, n) {
+                s = tolower(s); n = 0
+                for (i = 1; i <= length(s); i++) {
+                    c = index("0123456789abcdef", substr(s, i, 1)) - 1
+                    n = n * 16 + (c < 0 ? 0 : c)
+                }
+                return n
+            }
+            function hexrgb(h) {
+                return hex2dec(substr(h, 2, 2)) ";" hex2dec(substr(h, 4, 2)) ";" hex2dec(substr(h, 6, 2))
+            }
+            {
+                if (v != "" && $2 != v) next
+                if (q != "" && index(tolower($1), q) == 0) next
+                printf "\033[48;2;%sm \033[38;2;%sm%-32s\033[0m \033[2m%-5s\033[0m ", hexrgb($3), hexrgb($4), $1, $2
+                for (i = 6; i <= 13; i++) printf "\033[38;2;%sm██\033[0m", hexrgb($i)
+                printf "\n"
+            }
+        ' "$tsv"
+        return 0
+    fi
+
+    local row=''
+    if (( do_random )); then
+        row=$(awk -F'|' -v v="$variant" 'v == "" || $2 == v { print }' "$tsv" | shuf -n 1)
+    else
+        local norm_q
+        norm_q=$(printf '%s' "$theme" | tr '[:upper:]' '[:lower:]' | tr -cd 'a-z0-9')
+        row=$(awk -F'|' -v q="$norm_q" '
+            {
+                n = tolower($1); gsub(/[^a-z0-9]/, "", n)
+                if (n == q) { print; exit }
+            }
+        ' "$tsv")
+    fi
+
+    if [[ -z "$row" ]]; then
+        echo "set-theme: theme '$theme' not found — try: set-theme --search '$theme'" >&2
+        return 1
+    fi
+
+    local IFS='|'
+    local -a cols
+    read -r -a cols <<< "$row"
+    local name="${cols[0]}" t_var="${cols[1]}" bg="${cols[2]}" fg="${cols[3]}" cur="${cols[4]}"
+
+    local osc="$HOME/.config/osc-palette.sh"
+    if (( do_preview || do_all_templates )); then
+        if (( do_all_templates )); then
+            DOTFILES_THEME_VARIANT="$t_var" DOTFILES_PREVIEW_NAME="$name" DOTFILES_PREVIEW_VARIANT="$t_var" DOTFILES_PREVIEW_ROW="$row" \
+                _dotfiles_preview_theme --starship-template
+        else
+            DOTFILES_THEME_VARIANT="$t_var" DOTFILES_PREVIEW_NAME="$name" DOTFILES_PREVIEW_VARIANT="$t_var" DOTFILES_PREVIEW_ROW="$row" \
+                _dotfiles_preview_theme
+        fi
+        return $?
+    fi
+
+    mkdir -p "$HOME/.config"
+    {
+        printf '# Generated by set-theme (Gogh: %s [%s]) — do not edit directly.\n' "$name" "$t_var"
+        printf 'export DOTFILES_THEME_VARIANT="%s"\n' "$t_var"
+        printf '[ -t 1 ] || return 0 2>/dev/null || exit 0\n'
+        printf '[ "${TERM:-dumb}" = "dumb" ] && { return 0 2>/dev/null || exit 0; }\n'
+        printf '_dot_osc() {\n'
+        printf '    if [ -n "${TMUX:-}" ]; then\n'
+        printf '        printf '\''\\033Ptmux;\\033\\033]%%s\\007\\033\\\\'\'' "$1"\n'
+        printf '    else\n'
+        printf '        printf '\''\\033]%%s\\007'\'' "$1"\n'
+        printf '    fi\n'
+        printf '}\n'
+        printf '_dot_osc "10;%s"\n' "$fg"
+        printf '_dot_osc "11;%s"\n' "$bg"
+        printf '_dot_osc "12;%s"\n' "$cur"
+        local idx
+        for idx in {0..15}; do
+            printf '_dot_osc "4;%d;%s"\n' "$idx" "${cols[$((idx + 5))]}"
+        done
+        printf 'unset -f _dot_osc\n'
+    } > "$osc"
+
+    printf '%s|%s\n' "$name" "$t_var" > "$HOME/.config/dotfiles-theme"
+    _dotfiles_sync_starship_variant "$t_var"
+
+    if declare -F _dotfiles_sync_theme &>/dev/null; then
+        _DOTFILES_OSC_MTIME=""
+        _dotfiles_sync_theme
+    else
+        source "$osc"
+    fi
+    echo "INFO: Applied: $name ($t_var)"
+}
+
+get-theme() {
+    local theme_file="$HOME/.config/dotfiles-theme"
+    local tmpl_file="$HOME/.config/dotfiles-starship-template"
+
+    if [[ ! -f "$theme_file" ]]; then
+        echo "get-theme: no active theme — run set-theme first" >&2
+        return 1
+    fi
+
+    local name variant template
+    IFS='|' read -r name variant < "$theme_file"
+    template=$(cat "$tmpl_file" 2>/dev/null || echo "unknown")
+
+    printf "Theme:    %s\nVariant:  %s\nTemplate: %s\n" \
+        "$name" "${variant:-dark}" "$template"
+}

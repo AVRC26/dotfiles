@@ -987,6 +987,11 @@ apply_dotfiles() {
     _cp_as_target "$src/.config/git/theme.conf" "$HOME_DIR/.config/git/theme.conf"
     _track "$HOME_DIR/.config/git/theme.conf"
 
+    _cp_as_target "$src/theme.sh" "$HOME_DIR/.config/dotfiles-theme.sh"
+    _track "$HOME_DIR/.config/dotfiles-theme.sh"
+    _cp_as_target "$src/preview-theme.sh" "$HOME_DIR/.config/dotfiles-preview-theme.sh"
+    chmod +x "$HOME_DIR/.config/dotfiles-preview-theme.sh" 2>/dev/null || true
+    _track "$HOME_DIR/.config/dotfiles-preview-theme.sh"
     _track "$HOME_DIR/.config/osc-palette.sh"
     _track "$HOME_DIR/.config/gogh-themes.tsv"
     _track "$HOME_DIR/.config/dotfiles-theme"
@@ -1014,11 +1019,18 @@ apply_dotfiles() {
     _track "$HOME_DIR/.config/yazi/plugins"
     _track "$HOME_DIR/.config/yazi/package.toml"
 
-    # Bat static ANSI config (--theme=ansi)
-    _mkdir_as_target "$HOME_DIR/.config/bat"
+    # Bat static ANSI config + 16-color bat-ansi.tmTheme (built once at install)
+    _mkdir_as_target "$HOME_DIR/.config/bat/themes"
     _track "$HOME_DIR/.config/bat"
     _cp_as_target "$src/.config/bat/config" "$HOME_DIR/.config/bat/config"
     _track "$HOME_DIR/.config/bat/config"
+    rm -f "$HOME_DIR"/.config/bat/themes/dotfiles-*.tmTheme 2>/dev/null || true
+    _cp_as_target "$src/.config/bat/themes/bat-ansi.tmTheme" \
+        "$HOME_DIR/.config/bat/themes/bat-ansi.tmTheme"
+    _track "$HOME_DIR/.config/bat/themes/bat-ansi.tmTheme"
+    if [ -x "${PREFIX_BIN}/bat" ] || command -v bat &>/dev/null; then
+        run_as_target "HOME='$HOME_DIR' PATH='${PREFIX_BIN}:$PATH' bat cache --build" >/dev/null 2>&1 || true
+    fi
 
     # eza static ANSI config
     _mkdir_as_target "$HOME_DIR/.config/eza"
@@ -1038,7 +1050,6 @@ apply_dotfiles() {
         "$HOME_DIR/.config/bat/theme-template.tmTheme" \
         "$HOME_DIR/.config/eza/theme-template.yml" \
         "$HOME_DIR/.config/nvim/theme.lua" 2>/dev/null || true
-    rm -f "$HOME_DIR"/.config/bat/themes/dotfiles-*.tmTheme 2>/dev/null || true
     log_ok "Static ANSI configs + Starship templates ready"
 
     # ── Yazi plugins (via ya pkg add) ────────────────────────

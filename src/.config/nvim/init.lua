@@ -313,9 +313,44 @@ require("lazy").setup({
   {
     "nvim-lualine/lualine.nvim",
     config = function()
+      -- Explicit 16-color ANSI theme (cterm 0..15 + NONE) so lualine never
+      -- falls back to dark-on-dark when termguicolors = false.
+      local mode_fg = (vim.o.background == "light") and 15 or 0
+      local ansi_lualine = {
+        normal   = {
+          a = { fg = mode_fg, bg = 4, gui = "bold" },
+          b = { fg = 7, bg = 0 },
+          c = { fg = 7, bg = 0 },
+        },
+        insert   = {
+          a = { fg = mode_fg, bg = 2, gui = "bold" },
+          b = { fg = 7, bg = 0 },
+          c = { fg = 7, bg = 0 },
+        },
+        visual   = {
+          a = { fg = mode_fg, bg = 5, gui = "bold" },
+          b = { fg = 7, bg = 0 },
+          c = { fg = 7, bg = 0 },
+        },
+        replace  = {
+          a = { fg = mode_fg, bg = 1, gui = "bold" },
+          b = { fg = 7, bg = 0 },
+          c = { fg = 7, bg = 0 },
+        },
+        command  = {
+          a = { fg = mode_fg, bg = 3, gui = "bold" },
+          b = { fg = 7, bg = 0 },
+          c = { fg = 7, bg = 0 },
+        },
+        inactive = {
+          a = { fg = 8, bg = 0 },
+          b = { fg = 8, bg = 0 },
+          c = { fg = 8, bg = 0 },
+        },
+      }
       require("lualine").setup({
         options = {
-          theme                = "auto",
+          theme                = ansi_lualine,
           icons_enabled        = true,
           -- Classic powerline glyphs (codepoints E0B0-E0B3) are in every
           -- Nerd Font version so these render reliably across all terminals.

@@ -19,7 +19,9 @@ set-theme --theme "Gruvbox Light"
 set-theme --search gruvbox                      # live 16-color swatch search
 set-theme --list --variant dark                 # browse dark schemes
 set-theme --random --variant light              # apply a random light scheme
-set-theme --starship-template sanmue            # switch Starship prompt layout
+set-theme --starship-template sanmue            # switch Starship prompt layout (or -T -p to preview all 8)
+set-theme --preview                             # headless preview of all tools (+ optional ly/lg prompt)
+set-theme --theme "Catppuccin Latte" --preview  # switch and preview in one command
 set-theme --update                              # refresh ~/.config/gogh-themes.tsv from Gogh
 get-theme                                       # show active theme, variant, and template
 ```
@@ -62,7 +64,7 @@ Terminal Palette (Termius, Alacritty, WezTerm, Kitty, Ghostty, Windows Terminal,
    │
    ▼
 Static 16-Color ANSI Configs:
-  Starship · Neovim (colors/ansi.lua) · bat (--theme=ansi) · git-delta (syntax-theme=ansi)
+  Starship · Neovim (colors/ansi.lua) · bat & git-delta (bat-ansi.tmTheme)
   Lazygit · Yazi · eza · dircolors · fzf (--color=16)
 ```
 
@@ -74,15 +76,17 @@ Static 16-Color ANSI Configs:
 | `0` (`black`) | `color_01` | Pill background (`sanmue`, user/host pill as `bg:black fg:white`), dark text on colored Starship pills (`fg:black`), Neovim `CursorLine` / `Pmenu` |
 | `1` (`red`) | `color_02` | Errors, `ERR`, deleted/archive/old diff, Starship `SEG0` |
 | `2` (`green`) | `color_03` | Success, `OK`, executables, strings, added/new diff, Starship `SEG3` |
-| `3` (`yellow`) | `color_04` | Warnings, `WARN`, source/numbers/booleans, modified/changed, Starship `SEG1` |
+| `3` (`yellow`) | `color_04` | Warnings, `WARN`, source/numbers, modified/changed, Starship `SEG1` |
 | `4` (`blue`) | `color_05` | Directories, functions, branches, Starship `SEG5` |
 | `5` (`magenta`/`purple`) | `color_06` | Keywords, images, tags, Starship `SEG2` |
 | `6` (`cyan`) | `color_07` | Symlinks, operators, remote/tools, Starship `SEG4` |
 | `7` (`white`) | `color_08` | Text inside `bg:black` pills (`bg:black fg:white`) |
 | `8` (`bright-black`) | `color_09` | Comments (italic in Neovim), dimmed files (`.log`/`.pyc`), line numbers, Starship `SEG6`, inactive borders |
-| `9`–`15` (`bright-*`) | `color_10`–`color_16` | Bright accents in Neovim Treesitter (`@constant`, `@type`, `@function.method`, `@property`, `@variable.parameter`, `@string.escape`) |
+| `9`–`15` (`bright-*`) | `color_10`–`color_16` | Bright accents in Neovim Treesitter & `bat` (`@boolean`/`@constant`, `@type`, `@function.method`, `@property`/`@attribute`, `@variable.parameter`, `@string.escape`) |
 
-> **Light themes & `DOTFILES_THEME_VARIANT`:** `osc-palette.sh` exports `DOTFILES_THEME_VARIANT="dark"` or `"light"` from Gogh's `variant` column, which Neovim reads to set `vim.o.background`. For Starship pills, `bg:black fg:white` stays readable across both inverted (`Gruvbox Light`) and non-inverted (`Catppuccin Latte`, `Ayu Light`) light schemes; if you prefer a guaranteed inverted pill box even where `color_01 == background`, Starship supports `reversed` as a one-line swap.
+> **Light themes & `DOTFILES_THEME_VARIANT`:** `osc-palette.sh` exports `DOTFILES_THEME_VARIANT="dark"` or `"light"` from Gogh's `variant` column, which Neovim reads to set `vim.o.background` (and `lualine` / Yazi `Status:style()` use to pick ANSI 15 vs ANSI 0 text on colored mode pills). For Starship pills, `bg:black fg:white` stays readable across both inverted (`Gruvbox Light`) and non-inverted (`Catppuccin Latte`, `Ayu Light`) light schemes; if you prefer a guaranteed inverted pill box even where `color_01 == background`, Starship supports `reversed` as a one-line swap.
+>
+> **Upstream Gogh palette quality:** Because `set-theme` emits every Gogh palette 100% untouched without color filtering or calculations, a small subset of community-submitted Gogh themes assign near-background colors to ANSI bright slots `8–15` (for example, `Minimal Kiwi Theme`), making comments, types, decorators, and parameters unreadable. If `set-theme --random` lands on one, re-run `set-theme --random` or pick a well-maintained scheme (`Catppuccin *`, `Monokai Pro`, `Gruvbox *`, `Tokyo Night`, `Dracula`, `Nord`, `One Dark`).
 
 ---
 

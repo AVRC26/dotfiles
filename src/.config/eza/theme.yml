@@ -75,7 +75,7 @@ punctuation: { foreground: DarkGray }
 date: { foreground: DarkGray }
 inode: { foreground: DarkGray }
 blocks: { foreground: DarkGray }
-header: { foreground: Blue, is_underline: true }
+header: { foreground: Blue, is_bold: true, is_underline: false }
 octal: { foreground: Yellow }
 flags: { foreground: DarkGray }
 

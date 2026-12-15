@@ -109,12 +109,11 @@ sudo ./init-dotfiles.sh install user alice --theme "Catppuccin Mocha" --starship
 
 ## Development — tests
 
-Run the automated test suite (validates all static ANSI TOML/YAML/Lua configs and exercises pure-Bash `set-theme` / `get-theme` against isolated fixtures):
+Run the pure-Bash test suite (zero Python; validates shell syntax, static ANSI configs, Lua syntax, and pure-Bash `set-theme` / `get-theme` / `--preview` against isolated fixtures):
 
 ```bash
 cd /path/to/dotfiles
-python3 -m unittest discover -s src/tests -v
-bash -n src/.bashrc src/init-dotfiles.sh dotfiles-bootstrap.sh
+bash src/tests/test_gogh_theme.sh
 ```
 
 ---

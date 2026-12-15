@@ -1,0 +1,216 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<!-- Static 16-color ANSI theme for bat, bat.yazi, and git-delta.
+     Uses bat/syntect ANSI-index sentinels (#00000001 = terminal default fg;
+     #00000000..#0f000000 = ANSI slots 0..15) so it follows Gogh OSC 4/10/11/12
+     live across dark and light schemes and matches Neovim colors/ansi.lua 1:1. -->
+<plist version="1.0">
+<dict>
+  <key>name</key>
+  <string>bat-ansi</string>
+  <key>settings</key>
+  <array>
+    <dict>
+      <key>settings</key>
+      <dict>
+        <key>foreground</key>
+        <string>#00000001</string>
+      </dict>
+    </dict>
+    <dict>
+      <key>name</key>
+      <string>Comment</string>
+      <key>scope</key>
+      <string>comment, punctuation.definition.comment</string>
+      <key>settings</key>
+      <dict>
+        <key>foreground</key>
+        <string>#08000000</string>
+        <key>fontStyle</key>
+        <string>italic</string>
+      </dict>
+    </dict>
+    <dict>
+      <key>name</key>
+      <string>Docstring</string>
+      <key>scope</key>
+      <string>string.quoted.docstring, comment.block.documentation</string>
+      <key>settings</key>
+      <dict>
+        <key>foreground</key>
+        <string>#08000000</string>
+        <key>fontStyle</key>
+        <string>italic</string>
+      </dict>
+    </dict>
+    <dict>
+      <key>name</key>
+      <string>String</string>
+      <key>scope</key>
+      <string>string, punctuation.definition.string</string>
+      <key>settings</key>
+      <dict>
+        <key>foreground</key>
+        <string>#02000000</string>
+      </dict>
+    </dict>
+    <dict>
+      <key>name</key>
+      <string>String Escape &amp; Regexp</string>
+      <key>scope</key>
+      <string>constant.character.escape, string.regexp</string>
+      <key>settings</key>
+      <dict>
+        <key>foreground</key>
+        <string>#0a000000</string>
+        <key>fontStyle</key>
+        <string>bold</string>
+      </dict>
+    </dict>
+    <dict>
+      <key>name</key>
+      <string>Keyword &amp; Storage</string>
+      <key>scope</key>
+      <string>keyword.control, keyword.other, storage.type, storage.modifier</string>
+      <key>settings</key>
+      <dict>
+        <key>foreground</key>
+        <string>#05000000</string>
+        <key>fontStyle</key>
+        <string>italic</string>
+      </dict>
+    </dict>
+    <dict>
+      <key>name</key>
+      <string>Word Operator</string>
+      <key>scope</key>
+      <string>keyword.operator.logical, keyword.operator.word</string>
+      <key>settings</key>
+      <dict>
+        <key>foreground</key>
+        <string>#05000000</string>
+      </dict>
+    </dict>
+    <dict>
+      <key>name</key>
+      <string>Operator &amp; Interpolation</string>
+      <key>scope</key>
+      <string>keyword.operator, punctuation.section.interpolation, punctuation.section.interpolation.begin, punctuation.section.interpolation.end, constant.character.format.placeholder</string>
+      <key>settings</key>
+      <dict>
+        <key>foreground</key>
+        <string>#06000000</string>
+      </dict>
+    </dict>
+    <dict>
+      <key>name</key>
+      <string>Function</string>
+      <key>scope</key>
+      <string>entity.name.function, meta.function-call.generic</string>
+      <key>settings</key>
+      <dict>
+        <key>foreground</key>
+        <string>#04000000</string>
+        <key>fontStyle</key>
+        <string>bold</string>
+      </dict>
+    </dict>
+    <dict>
+      <key>name</key>
+      <string>Builtin &amp; Called Function</string>
+      <key>scope</key>
+      <string>support.function, variable.function</string>
+      <key>settings</key>
+      <dict>
+        <key>foreground</key>
+        <string>#0c000000</string>
+      </dict>
+    </dict>
+    <dict>
+      <key>name</key>
+      <string>Type, Class &amp; Namespace</string>
+      <key>scope</key>
+      <string>entity.name.type, entity.name.class, entity.name.namespace, entity.other.inherited-class, support.type, support.class</string>
+      <key>settings</key>
+      <dict>
+        <key>foreground</key>
+        <string>#0b000000</string>
+        <key>fontStyle</key>
+        <string>bold</string>
+      </dict>
+    </dict>
+    <dict>
+      <key>name</key>
+      <string>Number</string>
+      <key>scope</key>
+      <string>constant.numeric</string>
+      <key>settings</key>
+      <dict>
+        <key>foreground</key>
+        <string>#03000000</string>
+      </dict>
+    </dict>
+    <dict>
+      <key>name</key>
+      <string>Constant &amp; Boolean</string>
+      <key>scope</key>
+      <string>constant.language, constant.language.boolean, constant.other, variable.other.constant</string>
+      <key>settings</key>
+      <dict>
+        <key>foreground</key>
+        <string>#09000000</string>
+      </dict>
+    </dict>
+    <dict>
+      <key>name</key>
+      <string>Parameter</string>
+      <key>scope</key>
+      <string>variable.parameter</string>
+      <key>settings</key>
+      <dict>
+        <key>foreground</key>
+        <string>#0e000000</string>
+        <key>fontStyle</key>
+        <string>italic</string>
+      </dict>
+    </dict>
+    <dict>
+      <key>name</key>
+      <string>Property, Attribute &amp; Decorator</string>
+      <key>scope</key>
+      <string>variable.other.property, variable.other.member, entity.other.attribute-name, meta.annotation, meta.annotation support.function, variable.annotation, punctuation.definition.annotation</string>
+      <key>settings</key>
+      <dict>
+        <key>foreground</key>
+        <string>#0d000000</string>
+      </dict>
+    </dict>
+    <dict>
+      <key>name</key>
+      <string>Tag &amp; Builtin Variable</string>
+      <key>scope</key>
+      <string>entity.name.tag, variable.language, variable.parameter.function.language.special</string>
+      <key>settings</key>
+      <dict>
+        <key>foreground</key>
+        <string>#01000000</string>
+        <key>fontStyle</key>
+        <string>italic</string>
+      </dict>
+    </dict>
+    <dict>
+      <key>name</key>
+      <string>Markdown Heading</string>
+      <key>scope</key>
+      <string>markup.heading, entity.name.section</string>
+      <key>settings</key>
+      <dict>
+        <key>foreground</key>
+        <string>#04000000</string>
+        <key>fontStyle</key>
+        <string>bold</string>
+      </dict>
+    </dict>
+  </array>
+</dict>
+</plist>

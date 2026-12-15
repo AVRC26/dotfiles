@@ -1,7 +1,6 @@
 # TODO
 
 - [Neovim: Clipboard / copy-paste across SSH, WSL, and Windows](#neovim-clipboard--copy-paste-across-ssh-wsl-and-windows)
-- [Bat / Delta: Optional static dotfiles-ansi.tmTheme](#bat--delta-optional-static-dotfiles-ansitmtheme)
 - [Windows Setup Improvements](#windows-setup-improvements)
 - [Neovim: Key Map](#neovim-key-map)
 - [Neovim: Extras](#neovim-extras)
@@ -19,10 +18,6 @@ Current state is a set of workarounds (OSC52 disabled, mouse disabled, manual nu
 - **WSL:** currently uses native Windows clipboard via `unnamedplus` — verify this works correctly after the mouse disable change.
 - **Windows native:** uses native clipboard — confirm right-click paste works in all terminals (Windows Terminal, MobaXterm).
 - **Goal:** right-click paste from host → remote Neovim should just work, with no garbage characters, no timeouts, no manual mode switching.
-
-## Bat / Delta: Optional static dotfiles-ansi.tmTheme
-- Built-in `bat --theme=ansi` works cleanly on dark and light Gogh schemes but renders `# comment` in green (ANSI slot 2) instead of muted grey italic (ANSI slot 8)
-- Optional follow-up: ship one static ANSI-indexed `dotfiles-ansi.tmTheme` (built once at install via `bat cache --build`) so `bat`, `bat.yazi`, and `git-delta` match Neovim's `colors/ansi.lua` grey italic comments 1:1
 
 ## Windows Setup Improvements
 - Review and apply recommendations from https://takken.io/blog/a-modern-terminal-for-windows

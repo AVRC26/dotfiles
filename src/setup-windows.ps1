@@ -354,8 +354,13 @@ New-Item -ItemType Directory -Force -Path $YaziVertDir | Out-Null
 Copy-Item "$CommonSrc\.config\yazi\plugins\vertical-layout.yazi\main.lua" "$YaziVertDir\main.lua" -Force
 
 $BatOutDir = "$env:APPDATA\bat"
-New-Item -ItemType Directory -Force -Path $BatOutDir | Out-Null
+New-Item -ItemType Directory -Force -Path "$BatOutDir\themes" | Out-Null
 Copy-Item "$CommonSrc\.config\bat\config" "$BatOutDir\config" -Force
+Get-ChildItem "$BatOutDir\themes\dotfiles-*.tmTheme" -ErrorAction SilentlyContinue | Remove-Item -Force -ErrorAction SilentlyContinue
+Copy-Item "$CommonSrc\.config\bat\themes\bat-ansi.tmTheme" "$BatOutDir\themes\bat-ansi.tmTheme" -Force
+if (Get-Command bat -ErrorAction SilentlyContinue) {
+    & bat cache --build 2>$null | Out-Null
+}
 
 $EzaOutDir = "$env:APPDATA\eza"
 New-Item -ItemType Directory -Force -Path $EzaOutDir | Out-Null

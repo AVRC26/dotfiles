@@ -25,17 +25,17 @@ preview = { underline = true }
 
 [tabs]
 active   = { fg = "black", bg = "blue", bold = true }
-inactive = { fg = "blue", bg = "black" }
+inactive = { fg = "white", bg = "black" }
 
 [mode]
 normal_main = { fg = "black", bg = "blue", bold = true }
-normal_alt  = { fg = "blue", bg = "black" }
+normal_alt  = { fg = "white", bg = "black" }
 
 select_main = { fg = "black", bg = "green", bold = true }
-select_alt  = { fg = "green", bg = "black" }
+select_alt  = { fg = "white", bg = "black" }
 
 unset_main  = { fg = "black", bg = "red", bold = true }
-unset_alt   = { fg = "red", bg = "black" }
+unset_alt   = { fg = "white", bg = "black" }
 
 [status]
 overall   = { fg = "white", bg = "black" }
@@ -49,7 +49,7 @@ perm_write = { fg = "red" }
 perm_exec  = { fg = "green" }
 
 progress_label  = { fg = "reset", bold = true }
-progress_normal = { fg = "blue", bg = "black" }
+progress_normal = { fg = "white", bg = "black" }
 progress_error  = { fg = "red", bg = "black" }
 
 [which]

@@ -18,7 +18,7 @@
 
 # Disable the blank line at the start of the prompt
 add_newline = true
-palette     = 'theme'
+palette     = 'dark'
 
 # =========prompt=========
 
@@ -159,18 +159,34 @@ continuation_prompt = "[ ](bg:color_seg6)[ ](fg:color_seg6)"
 
 follow_symlinks = false
 
-[palettes.theme]
+[palettes.dark]
 color_seg0 = "red"
 color_seg1 = "yellow"
 color_seg2 = "purple"
 color_seg3 = "green"
 color_seg4 = "cyan"
 color_seg5 = "blue"
-color_seg6 = "bright-black"
+color_seg6 = "white"
 color_bg      = "black"
 color_surface = "black"
 color_text = "white"
 color_fg   = "black"
+color_ok   = "green"
+color_err  = "red"
+color_warn = "yellow"
+
+[palettes.light]
+color_seg0 = "red"
+color_seg1 = "yellow"
+color_seg2 = "purple"
+color_seg3 = "green"
+color_seg4 = "cyan"
+color_seg5 = "blue"
+color_seg6 = "black"
+color_bg      = "black"
+color_surface = "black"
+color_text = "white"
+color_fg   = "bright-white"
 color_ok   = "green"
 color_err  = "red"
 color_warn = "yellow"
