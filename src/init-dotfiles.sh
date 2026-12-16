@@ -1049,6 +1049,12 @@ apply_dotfiles() {
     _cp_as_target "$src/.config/eza/theme.yml" "$HOME_DIR/.config/eza/theme.yml"
     _track "$HOME_DIR/.config/eza/theme.yml"
 
+    # VS Code Gogh theme template (applied on demand via set-theme --vscode / -vs)
+    _mkdir_as_target "$HOME_DIR/.config/vscode"
+    _track "$HOME_DIR/.config/vscode"
+    _cp_as_target "$src/.config/vscode/theme-template.json" "$HOME_DIR/.config/vscode/theme-template.json"
+    _track "$HOME_DIR/.config/vscode/theme-template.json"
+
     # Clean up obsolete legacy template/palette files on upgrade
     rm -f \
         "$HOME_DIR/.config/dircolors-template" \

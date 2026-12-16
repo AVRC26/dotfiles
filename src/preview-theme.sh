@@ -316,7 +316,7 @@ _render_starship_templates() {
             sed -i "s|^palette[[:space:]]*=.*|palette     = '${_cur_var}'|" "$_tmp_cfg"
         fi
         printf '\n\033[1;34m── %s ──\033[0m\n' "$_t"
-        _sp=$(cd "$tmp" && STARSHIP_CONFIG="$_tmp_cfg" STARSHIP_SHELL=sh starship prompt --terminal-width="$PREVIEW_COLS")
+        _sp=$(cd "$tmp" && STARSHIP_CONFIG="$_tmp_cfg" STARSHIP_SHELL=sh starship prompt --terminal-width="$PREVIEW_COLS" --status=1 --cmd-duration=12345 --jobs=2)
         printf '%s\033[49m\033[K\n' "${_sp//$_nl/${_esc}[49m${_esc}[K${_nl}}"
     done
 }

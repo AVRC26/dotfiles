@@ -26,6 +26,7 @@ Every tool in this repo uses **static 16-color ANSI configs** driven live by **[
 | `src/.config/yazi/theme.toml` + `init.lua` | `~/.config/yazi/` | Static ANSI Yazi theme + `Status:style()` light-mode pill contrast wrapper + `bat.yazi` wired to `bat-ansi` |
 | `src/.config/eza/theme.yml` + `dircolors` | `~/.config/eza/theme.yml`, `~/.dircolors` | Static ANSI file/git/header colors |
 | `src/.config/lazygit/config.yml` | `~/.config/lazygit/config.yml` | Static ANSI Lazygit UI + `delta` pager + `E` Diffview shortcut |
+| `src/.config/vscode/theme-template.json` | `~/.config/vscode/theme-template.json` | Role-placeholder VS Code theme template synced on demand via `--vscode` / `-vs` |
 | `src/tests/test_gogh_theme.sh` | — | Pure-Bash test suite (shell syntax, static configs, Lua syntax, `set-theme`/`get-theme`/`--preview` E2E) |
 
 ---
@@ -45,13 +46,14 @@ set-theme -t "Catppuccin Latte" -p              # temporary preview (sticks in s
 set-theme -r -p                                 # temporary preview of a random theme
 set-theme -T -p                                 # preview all 8 Starship templates on active theme (-t NAME -T -p for another theme)
 set-theme -t "Minimal Kiwi Theme" -p -x         # preview/apply within-theme ANSI slot copies for broken Gogh themes (-x/--fix)
+set-theme -t "Catppuccin Latte" -vs             # also sync theme into VS Code settings.json (--vscode / -vs; works standalone too)
 set-theme --update                              # refresh ~/.config/gogh-themes.tsv from upstream Gogh
 get-theme                                       # show active theme, variant, and template
 ```
 
 ### Windows PowerShell
 ```powershell
-Set-Theme -Theme "Catppuccin Macchiato"
+Set-Theme -Theme "Catppuccin Macchiato" -VSCode   # or -vs; syncs %APPDATA%\Code\User\settings.json
 Set-Theme -Search catppuccin -Variant light
 Set-Theme -Random -Variant dark
 Set-Theme -StarshipTemplate pills

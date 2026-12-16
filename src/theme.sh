@@ -170,9 +170,137 @@ _dotfiles_analyze_theme_row() {
     ' <<< "$1"
 }
 
+_dotfiles_apply_vscode_theme() {
+    local row="$1"
+    local tmpl="$HOME/.config/vscode/theme-template.json"
+    [[ -f "$tmpl" ]] || tmpl="${DOTFILES_DIR:-}/src/.config/vscode/theme-template.json"
+    if [[ ! -f "$tmpl" ]]; then
+        _dot_err "set-theme: VS Code template not found ($tmpl)"
+        return 1
+    fi
+
+    local settings="${DOTFILES_VSCODE_SETTINGS:-}"
+    if [[ -z "$settings" ]]; then
+        if [[ -f "$HOME/.config/Code/User/settings.json" ]]; then
+            settings="$HOME/.config/Code/User/settings.json"
+        else
+            local _wsl_cand
+            for _wsl_cand in /mnt/c/Users/*/AppData/Roaming/Code/User/settings.json; do
+                if [[ -f "$_wsl_cand" ]]; then settings="$_wsl_cand"; break; fi
+            done
+        fi
+    fi
+    if [[ -z "$settings" ]]; then
+        _dot_err "set-theme: VS Code settings.json not found (set DOTFILES_VSCODE_SETTINGS or run Set-Theme -VSCode on Windows)"
+        return 1
+    fi
+
+    local IFS='|'
+    local -a cols
+    read -r -a cols <<< "$row"
+    local name="${cols[0]}" t_var="${cols[1]}" bg="${cols[2]}" fg="${cols[3]}" cur="${cols[4]}"
+    local base_theme="Default Dark Modern" border="${cols[13]}" sel_bg="${cols[13]}" hover_bg="${cols[13]}"
+    if [[ "$t_var" == "light" ]]; then
+        base_theme="Default Light Modern"
+        border="${cols[12]}"
+        sel_bg="${cols[12]}"
+        hover_bg="${cols[20]}"
+    fi
+
+    local rendered
+    rendered=$(sed \
+        -e "s|{{BASE_THEME}}|${base_theme}|g" \
+        -e "s|{{BG}}|${bg}|g" \
+        -e "s|{{FG}}|${fg}|g" \
+        -e "s|{{CURSOR}}|${cur}|g" \
+        -e "s|{{BORDER}}|${border}|g" \
+        -e "s|{{SEL_BG}}|${sel_bg}|g" \
+        -e "s|{{HOVER_BG}}|${hover_bg}|g" \
+        -e "s|{{C0}}|${cols[5]}|g"   -e "s|{{C1}}|${cols[6]}|g" \
+        -e "s|{{C2}}|${cols[7]}|g"   -e "s|{{C3}}|${cols[8]}|g" \
+        -e "s|{{C4}}|${cols[9]}|g"   -e "s|{{C5}}|${cols[10]}|g" \
+        -e "s|{{C6}}|${cols[11]}|g"  -e "s|{{C7}}|${cols[12]}|g" \
+        -e "s|{{C8}}|${cols[13]}|g"  -e "s|{{C9}}|${cols[14]}|g" \
+        -e "s|{{C10}}|${cols[15]}|g" -e "s|{{C11}}|${cols[16]}|g" \
+        -e "s|{{C12}}|${cols[17]}|g" -e "s|{{C13}}|${cols[18]}|g" \
+        -e "s|{{C14}}|${cols[19]}|g" -e "s|{{C15}}|${cols[20]}|g" \
+        "$tmpl")
+
+    local tmp_out tmp_clean
+    tmp_out=$(mktemp "${settings}.XXXXXX") || return 1
+    tmp_clean=$(mktemp "${settings}.clean.XXXXXX") || { rm -f "$tmp_out"; return 1; }
+    mkdir -p "$(dirname "$settings")"
+
+    # Strip JSONC comments (// and /* */) and trailing commas while preserving strings (e.g. "https://...")
+    if [[ -s "$settings" ]]; then
+        awk '
+            {
+                s = $0; n = length(s); out = ""
+                for (i = 1; i <= n; i++) {
+                    c = substr(s, i, 1); nx = (i < n ? substr(s, i + 1, 1) : "")
+                    if (in_blk) {
+                        if (c == "*" && nx == "/") { in_blk = 0; i++ }
+                        continue
+                    }
+                    if (in_str) {
+                        out = out c
+                        if (c == "\\" && i < n) { out = out nx; i++ }
+                        else if (c == "\"") { in_str = 0 }
+                        continue
+                    }
+                    if (c == "\"") { in_str = 1; out = out c; continue }
+                    if (c == "/" && nx == "/") { break }
+                    if (c == "/" && nx == "*") { in_blk = 1; i++; continue }
+                    out = out c
+                }
+                buf = buf out "\n"
+            }
+            END {
+                # Remove trailing commas before } or ]
+                while (match(buf, /,[ \t\r\n]*[\}\]]/)) {
+                    buf = substr(buf, 1, RSTART - 1) substr(buf, RSTART + 1)
+                }
+                printf "%s", buf
+            }
+        ' "$settings" > "$tmp_clean"
+    fi
+
+    if command -v jq &>/dev/null; then
+        if [[ -s "$tmp_clean" ]]; then
+            if ! jq -s '.[0] * .[1]' "$tmp_clean" <(printf '%s\n' "$rendered") > "$tmp_out"; then
+                rm -f "$tmp_out" "$tmp_clean"
+                _dot_err "set-theme: failed to merge VS Code settings.json via jq"
+                return 1
+            fi
+        else
+            printf '%s\n' "$rendered" > "$tmp_out"
+        fi
+    elif command -v node &>/dev/null; then
+        if ! node -e '
+            const fs = require("fs");
+            const raw = fs.existsSync(process.argv[1]) ? fs.readFileSync(process.argv[1], "utf8").trim() : "";
+            const cur = raw ? JSON.parse(raw) : {};
+            const patch = JSON.parse(process.argv[2]);
+            Object.assign(cur, patch);
+            fs.writeFileSync(process.argv[3], JSON.stringify(cur, null, 2) + "\n");
+        ' "$tmp_clean" "$rendered" "$tmp_out"; then
+            rm -f "$tmp_out" "$tmp_clean"
+            _dot_err "set-theme: failed to merge VS Code settings.json via node"
+            return 1
+        fi
+    else
+        rm -f "$tmp_out" "$tmp_clean"
+        _dot_err "set-theme: jq or node is required to merge VS Code settings.json"
+        return 1
+    fi
+    rm -f "$tmp_clean"
+    mv -f "$tmp_out" "$settings"
+    _dot_info "Updated VS Code theme: $name ($t_var) → $settings"
+}
+
 set-theme() {
     local theme='' template='' variant='' search=''
-    local do_list=0 do_random=0 do_update=0 do_preview=0 do_all_templates=0 do_fix=0 do_help=0
+    local do_list=0 do_random=0 do_update=0 do_preview=0 do_all_templates=0 do_fix=0 do_vscode=0 do_help=0
     local tsv="$HOME/.config/gogh-themes.tsv"
 
     while [[ $# -gt 0 ]]; do
@@ -192,6 +320,7 @@ set-theme() {
             --update|-u)            do_update=1;   shift ;;
             --preview|-p)           do_preview=1;  shift ;;
             --fix|-x)               do_fix=1;      shift ;;
+            --vscode|-vs)           do_vscode=1;   shift ;;
             --help|-h)              do_help=1;     shift ;;
             --*)  _dot_err "set-theme: unknown option '$1'"; return 1 ;;
             *)  [[ -z "$theme" ]] && { theme="$1"; shift; continue; }
@@ -199,13 +328,14 @@ set-theme() {
         esac
     done
 
-    if (( do_help )) || { [[ -z "$theme" && -z "$template" && -z "$search" ]] && (( !do_list && !do_random && !do_update && !do_preview && !do_all_templates )); }; then
+    if (( do_help )) || { [[ -z "$theme" && -z "$template" && -z "$search" ]] && (( !do_list && !do_random && !do_update && !do_preview && !do_all_templates && !do_vscode )); }; then
         cat <<'EOF'
 Usage: set-theme [OPTIONS]
   --theme, -t NAME             Apply Gogh theme by name (case/slug-insensitive)
   --starship-template, -T [NAME] Switch Starship layout (dracula|moir|nerd-font|pills|powerline|sanmue|seeker|sepan); omit NAME with -p to preview all 8
   --preview, -p                Preview active theme, or temporarily preview -t/-r/-T without saving (+ optional ly/lg)
   --fix, -x                    Apply suggested within-theme ANSI slot copies for broken Gogh themes (works with -p)
+  --vscode, -vs                Sync active (or newly applied) Gogh theme into VS Code settings.json
   --list, -l                   List Gogh themes with 16-color swatch strips
   --search, -s QUERY           Filter Gogh themes by substring
   --random, -r                 Apply a random Gogh theme
@@ -300,6 +430,14 @@ EOF
     if (( do_preview )) && [[ -z "$theme" && -z "$search" ]] && (( !do_list && !do_random )); then
         _dotfiles_preview_theme
         return $?
+    fi
+
+    if (( do_vscode )) && [[ -z "$theme" && -z "$search" ]] && (( !do_list && !do_random && !do_preview )); then
+        if [[ ! -f "$HOME/.config/dotfiles-theme" ]]; then
+            _dot_err "set-theme: no active theme — pass -t NAME with --vscode"
+            return 1
+        fi
+        IFS='|' read -r theme _ < "$HOME/.config/dotfiles-theme"
     fi
 
     if [[ ! -f "$tsv" ]]; then
@@ -429,6 +567,9 @@ EOF
             _dot_warn "'$name' has low-contrast ANSI slot(s) — suggested fix: $_fixes"
             _dot_info "Re-run with -x/--fix to apply (e.g. set-theme -t \"$name\" -x)"
         fi
+    fi
+    if (( do_vscode )); then
+        _dotfiles_apply_vscode_theme "$row" || return 1
     fi
 }
 

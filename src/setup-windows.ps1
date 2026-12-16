@@ -94,6 +94,7 @@ if ($Command -eq 'uninstall') {
         "$UserConfigDir\dotfiles-starship-template",
         "$UserConfigDir\dotfiles-theme",
         "$UserConfigDir\gogh-themes.tsv",
+        "$UserConfigDir\vscode\theme-template.json",
         "$UserConfigDir\set-theme.ps1",
         "$UserConfigDir\osc-palette.sh",
         "$UserConfigDir\git\theme.conf",
@@ -358,6 +359,8 @@ New-Item -ItemType Directory -Force -Path "$BatOutDir\themes" | Out-Null
 Copy-Item "$CommonSrc\.config\bat\config" "$BatOutDir\config" -Force
 Get-ChildItem "$BatOutDir\themes\dotfiles-*.tmTheme" -ErrorAction SilentlyContinue | Remove-Item -Force -ErrorAction SilentlyContinue
 Copy-Item "$CommonSrc\.config\bat\themes\bat-ansi.tmTheme" "$BatOutDir\themes\bat-ansi.tmTheme" -Force
+New-Item -ItemType Directory -Force -Path "$UserConfigDir\vscode" | Out-Null
+Copy-Item "$CommonSrc\.config\vscode\theme-template.json" "$UserConfigDir\vscode\theme-template.json" -Force
 if (Get-Command bat -ErrorAction SilentlyContinue) {
     & bat cache --build 2>$null | Out-Null
 }
@@ -441,14 +444,15 @@ function Set-Theme {
         [string]$Variant                                 = '',
         [switch]$List,
         [switch]$Random,
-        [switch]$Update
+        [switch]$Update,
+        [Alias('vs')][switch]$VSCode
     )
     $cfg      = "$env:USERPROFILE\.config"
     $tsv      = "$cfg\gogh-themes.tsv"
     $tmplFile = "$cfg\dotfiles-starship-template"
 
-    if (-not $Theme -and -not $StarshipTemplate -and -not $Search -and -not $List -and -not $Random -and -not $Update) {
-        Write-Host 'Usage: Set-Theme [-Theme NAME] [-StarshipTemplate NAME] [-List] [-Search QUERY] [-Random] [-Variant dark|light] [-Update]'
+    if (-not $Theme -and -not $StarshipTemplate -and -not $Search -and -not $List -and -not $Random -and -not $Update -and -not $VSCode) {
+        Write-Host 'Usage: Set-Theme [-Theme NAME] [-StarshipTemplate NAME] [-VSCode|-vs] [-List] [-Search QUERY] [-Random] [-Variant dark|light] [-Update]'
         return
     }
 
@@ -469,6 +473,15 @@ function Set-Theme {
         Set-Content $tmplFile $StarshipTemplate -Encoding UTF8
         Write-Host "INFO: Starship template: $StarshipTemplate" -ForegroundColor Green
         if (-not $Theme -and -not $Search -and -not $List -and -not $Random) { return }
+    }
+
+    if ($VSCode -and -not $Theme -and -not $Search -and -not $List -and -not $Random) {
+        $activeFile = "$cfg\dotfiles-theme"
+        if (-not (Test-Path $activeFile)) {
+            Write-Error "Set-Theme: no active theme - pass -Theme NAME with -VSCode"
+            return
+        }
+        $Theme = ((Get-Content $activeFile -Raw).Trim() -split '\|')[0]
     }
 
     if (-not (Test-Path $tsv)) { Update-GoghCatalog -TsvPath $tsv }
@@ -531,6 +544,36 @@ function Set-Theme {
     Set-Content "$cfg\dotfiles-theme" "$name|$tVar" -Encoding UTF8
 
     Write-Host "INFO: Applied: $name ($tVar)" -ForegroundColor Green
+
+    if ($VSCode) {
+        $vsTmpl = "$cfg\vscode\theme-template.json"
+        $vsSettings = "$env:APPDATA\Code\User\settings.json"
+        if (-not (Test-Path $vsTmpl)) {
+            Write-Error "Set-Theme: VS Code template not found ($vsTmpl)"
+            return
+        }
+        $baseTheme = if ($tVar -eq 'light') { 'Default Light Modern' } else { 'Default Dark Modern' }
+        $border    = if ($tVar -eq 'light') { $cols[12] } else { $cols[13] }
+        $selBg     = if ($tVar -eq 'light') { $cols[12] } else { $cols[13] }
+        $hoverBg   = if ($tVar -eq 'light') { $cols[20] } else { $cols[13] }
+        $raw = (Get-Content $vsTmpl -Raw -Encoding UTF8) `
+            -replace '\{\{BASE_THEME\}\}', $baseTheme `
+            -replace '\{\{BG\}\}', $bg -replace '\{\{FG\}\}', $fg -replace '\{\{CURSOR\}\}', $cur `
+            -replace '\{\{BORDER\}\}', $border -replace '\{\{SEL_BG\}\}', $selBg -replace '\{\{HOVER_BG\}\}', $hoverBg
+        for ($i = 0; $i -lt 16; $i++) { $raw = $raw -replace "\{\{C$i\}\}", $cols[$i + 5] }
+        $patch = $raw | ConvertFrom-Json
+        $curObj = if ((Test-Path $vsSettings) -and ((Get-Content $vsSettings -Raw).Trim())) {
+            Get-Content $vsSettings -Raw -Encoding UTF8 | ConvertFrom-Json
+        } else {
+            New-Item -ItemType Directory -Force -Path (Split-Path $vsSettings) | Out-Null
+            [PSCustomObject]@{}
+        }
+        foreach ($prop in $patch.PSObject.Properties) {
+            $curObj | Add-Member -NotePropertyName $prop.Name -NotePropertyValue $prop.Value -Force
+        }
+        $curObj | ConvertTo-Json -Depth 10 | Set-Content $vsSettings -Encoding UTF8
+        Write-Host "INFO: Updated VS Code theme: $name ($tVar) -> $vsSettings" -ForegroundColor Cyan
+    }
 }
 
 function Get-Theme {

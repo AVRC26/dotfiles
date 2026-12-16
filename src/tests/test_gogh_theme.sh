@@ -50,7 +50,7 @@ assert_not_contains() {
 TMP_HOME="$(mktemp -d -t dotfiles-bash-test.XXXXXX)"
 trap 'rm -rf -- "$TMP_HOME"' EXIT
 
-mkdir -p "$TMP_HOME/.config/starship" "$TMP_HOME/.config/yazi"
+mkdir -p "$TMP_HOME/.config/starship" "$TMP_HOME/.config/yazi" "$TMP_HOME/.config/vscode"
 cat > "$TMP_HOME/.config/gogh-themes.tsv" <<'EOF'
 Monokai Pro|dark|#2d2a2e|#fcfcfa|#fcfcfa|#2d2a2e|#ff6188|#a9dc76|#ffd866|#fc9867|#ab9df2|#78dce8|#fcfcfa|#727072|#ff6188|#a9dc76|#ffd866|#fc9867|#ab9df2|#78dce8|#fcfcfa
 Catppuccin Mocha|dark|#1e1e2e|#cdd6f4|#f5e0dc|#45475a|#f38ba8|#a6e3a1|#f9e2af|#89b4fa|#f5c2e7|#94e2d5|#bac2de|#585b70|#f38ba8|#a6e3a1|#f9e2af|#89b4fa|#f5c2e7|#94e2d5|#a6adc8
@@ -63,6 +63,7 @@ EOF
 cp "$SRC_DIR/.config/starship/"*.toml "$TMP_HOME/.config/starship/"
 cp "$SRC_DIR/theme.sh" "$TMP_HOME/.config/dotfiles-theme.sh"
 cp "$SRC_DIR/preview-theme.sh" "$TMP_HOME/.config/dotfiles-preview-theme.sh"
+cp "$SRC_DIR/.config/vscode/theme-template.json" "$TMP_HOME/.config/vscode/theme-template.json"
 chmod +x "$TMP_HOME/.config/dotfiles-preview-theme.sh"
 
 # Run a command after sourcing src/.bashrc in interactive-bypass mode inside TMP_HOME.
@@ -101,6 +102,8 @@ assert_ok "git/theme.conf uses bat-ansi without placeholders" \
     bash -c "grep -q 'syntax-theme.*=.*bat-ansi' '$SRC_DIR/.config/git/theme.conf' && ! grep -q '{{' '$SRC_DIR/.config/git/theme.conf'"
 assert_ok "dircolors has static ANSI DIR 0;34 without placeholders" \
     bash -c "grep -q 'DIR    0;34' '$SRC_DIR/.config/dircolors' && ! grep -q '{{' '$SRC_DIR/.config/dircolors'"
+assert_ok "vscode/theme-template.json contains expected role placeholders" \
+    bash -c "grep -q '{{BASE_THEME}}' '$SRC_DIR/.config/vscode/theme-template.json' && grep -q '{{C15}}' '$SRC_DIR/.config/vscode/theme-template.json'"
 
 printf '\n==> 3. Lua syntax checks (nvim + yazi)\n'
 if command -v nvim &>/dev/null; then
@@ -209,6 +212,31 @@ assert_ok "Tokyo Night Light works natively without --fix (exits non-zero)" test
 paris_fix=$(run_in_bashrc 'set-theme -t "Paris" -x' 2>&1)
 paris_fix_rc=$?
 assert_ok "Paris works natively without --fix (exits non-zero)" test "$paris_fix_rc" -ne 0
+
+printf '\n==> 7. VS Code --vscode (-vs) sync\n'
+if command -v jq &>/dev/null || command -v node &>/dev/null; then
+    vs_file="$TMP_HOME/vscode-settings.json"
+    cat > "$vs_file" <<'EOF'
+{
+  // JSONC line comment with trailing comma & URL string
+  "editor.fontSize": 14,
+  /* block comment */
+  "homepage": "https://example.com/a//b",
+}
+EOF
+    vs_out=$(DOTFILES_VSCODE_SETTINGS="$vs_file" run_in_bashrc 'set-theme -t "Catppuccin Latte" -vs' 2>&1)
+    vs_rc=$?
+    assert_ok "set-theme -t NAME -vs handles JSONC comments & trailing commas" test "$vs_rc" -eq 0
+    assert_contains "-vs reports VS Code update" "$vs_out" "Updated VS Code theme: Catppuccin Latte"
+    vs_txt=$(<"$vs_file")
+    assert_contains "-vs preserves existing VS Code settings" "$vs_txt" '"editor.fontSize": 14'
+    assert_contains "-vs preserves URLs with // inside strings" "$vs_txt" 'https://example.com/a//b'
+    assert_contains "-vs sets Default Light Modern for light theme" "$vs_txt" '"Default Light Modern"'
+    assert_contains "-vs substitutes Catppuccin Latte bg" "$vs_txt" '#eff1f5'
+    assert_not_contains "-vs leaves no {{ placeholders" "$vs_txt" '{{'
+else
+    printf '  SKIP  jq/node not installed for VS Code JSON merge test\n'
+fi
 
 printf '\n========================================\n'
 printf 'Passed: %d  Failed: %d\n' "$PASS_COUNT" "$FAIL_COUNT"
