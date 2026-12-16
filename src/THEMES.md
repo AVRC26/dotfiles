@@ -4,7 +4,7 @@ Every tool in this repo uses **static 16-color ANSI configs** driven live by **[
 
 ## Design Invariants
 
-- **Zero Python:** Runtime, preview, and tests (`src/tests/test_gogh_theme.sh`) are pure Bash + POSIX `awk` (Linux/WSL/Git Bash) and pure PowerShell (Windows).
+- **Shell-native tooling:** Runtime, preview, and tests (`src/tests/test_gogh_theme.sh`) are written in Bash + POSIX `awk` (Linux/WSL/Git Bash) and PowerShell (Windows).
 - **Zero color calculations:** Exact upstream Gogh hex values (`background`, `foreground`, `cursor`, `color_01`–`color_16`) are emitted verbatim with no blending, luminance math, or contrast rewriting.
 - **Zero vendored theme data:** `~/.config/gogh-themes.tsv` is fetched from upstream Gogh (`data/themes.json`) at install and refreshed via `set-theme --update`.
 - **Single dark/light signal:** `DOTFILES_THEME_VARIANT=dark|light` (from Gogh's `variant` column) is the only dynamic branch; all tool configs map it strictly to static ANSI slots `0–15` or `default`/`NONE`.
@@ -44,7 +44,7 @@ set-theme --preview                             # headless preview of active the
 set-theme -t "Catppuccin Latte" -p              # temporary preview (sticks in scrollback via RGB lookup; active theme unchanged)
 set-theme -r -p                                 # temporary preview of a random theme
 set-theme -T -p                                 # preview all 8 Starship templates on active theme (-t NAME -T -p for another theme)
-set-theme -t "Paris" -p -x                      # preview/apply within-theme ANSI slot copies for broken Gogh themes (-x/--fix)
+set-theme -t "Minimal Kiwi Theme" -p -x         # preview/apply within-theme ANSI slot copies for broken Gogh themes (-x/--fix)
 set-theme --update                              # refresh ~/.config/gogh-themes.tsv from upstream Gogh
 get-theme                                       # show active theme, variant, and template
 ```
@@ -93,8 +93,8 @@ Static 16-Color ANSI Configs (Starship · Neovim · bat & delta · Lazygit · Ya
 | `0` (`black`) | `color_01` | Pill surface (`color_surface`, dark `sanmue`), dark text on dark-theme colored pills, Neovim `CursorLine` (dark) / `Pmenu` |
 | `1` (`red`) | `color_02` | Errors, `ERR`, deleted/archive/broken symlink, `@variable.builtin` (`self` italic), Starship `SEG0` |
 | `2` (`green`) | `color_03` | Success, `OK`, executables, strings, added diff, Starship `SEG3` |
-| `3` (`yellow`) | `color_04` | Warnings, `WARN`, source files, numbers, modified diff, Starship `SEG5` (cloud/infra) |
-| `4` (`blue`) | `color_05` | Directories, functions, branches, Starship `SEG1` (directory/RAM — orange on Monokai Pro, blue elsewhere) |
+| `3` (`yellow`) | `color_04` | Warnings, `WARN`, source files, numbers, modified diff, Starship `SEG1` (directory/RAM) |
+| `4` (`blue`) | `color_05` | Directories, functions, branches, Starship `SEG5` (cloud/infra) |
 | `5` (`magenta`/`purple`) | `color_06` | Keywords, word operators (`and`/`or`/`not`), images, tags, Starship `SEG2` |
 | `6` (`cyan`) | `color_07` | Symlinks, symbol operators, f-string `{...}` braces, Starship `SEG4` |
 | `7` (`white`) | `color_08` | Text on `bg:black` pills (`color_text`, lualine/Yazi status bar), light `sanmue` pill bg, dark `SEG6` |
@@ -106,7 +106,10 @@ Static 16-Color ANSI Configs (Starship · Neovim · bat & delta · Lazygit · Ya
 ## Per-Tool Wiring, Quirks & Fixes
 
 ### Starship (`src/.config/starship/*.toml` + `src/theme.sh`)
-- **Dark/light palettes:** All 7 pill templates (`dracula`, `moir`, `pills`, `powerline`, `sanmue`, `seeker`, `sepan`) define `[palettes.dark]` and `[palettes.light]`. On light themes, ANSI `1–6` are dark saturated hues, so `[palettes.light]` flips pill text to `bright-white` (ANSI 15) and `color_seg6` to `black` (ANSI 0); `sanmue` flips `color_bg` `black`→`white` and `color_text` `white`→`black`; `dracula` and `seeker` also flip `color_bg` to `bright-white` (used as pill fg), and `dracula` `[username]` uses `color_surface` to match `[hostname]`.
+- **Dark/light palettes + `inverted` pills + bare-canvas `user@host`:**
+  - All 6 colored-pill templates (`dracula`, `moir`, `pills`, `powerline`, `seeker`, `sepan`) draw colored/clock pill text with `fg:color_segX inverted` (Starship's keyword is `inverted`, **not** `reversed` — `reversed` is silently ignored). The terminal swaps `fg` with its own `BG` (`OSC 11`), guaranteeing readable light text on light themes and dark text on dark themes even when all 16 ANSI slots are dark (`Tokyo Night Light`, `Kanagawa Lotus`).
+  - `ubuntu instance-dev` uses `color_surface = "none"` / `color_text = "none"` (bare terminal `FG` on `BG`), eliminating `bg:0 + fg:7` breakages (`Paris`, `Tokyo Night Light`, `Kanagawa Lotus`, `Gruvbox Light`) without `-x`. `sanmue` keeps its rounded/arrow pill caps (`color_bg = "black"` on dark, `color_bg = "white"` on light).
+  - `color_seg6` (icon bubbles in `dracula`, clock pills, box connectors) uses `"bright-black"` (ANSI `8`, medium grey) with `fg:color_seg6 inverted` (`BG` text on grey pill) and standard `fg:color_seg4 bg:color_seg6` transitions — zero seams and consistent across dark, light, and inverted light themes (`Measured Light`, `Atelier Cave Light`, `Gruvbox Light`).
 - **Automatic variant sync:** `_dotfiles_sync_starship_variant()` updates `palette = 'dark'|'light'` in `~/.config/starship.toml` and `~/.config/yazi/starship.toml` whenever `[palettes.light]` is present.
 - **Yazi 1-line header:** `_dotfiles_apply_starship_template()` derives `~/.config/yazi/starship.toml` (Row 2 only, `$fill` → `" "`, `add_newline = false`) in pure `awk`.
 - **BCE scroll streak fix:** `_fix_prompt_streak` in `src/.bashrc` injects `\e[49m\e[K` **before** each `\n` in `PS1` (never after `\n`, which breaks readline cursor-width tracking). On Windows Terminal (`WT_SESSION`), `\e[?117h` disables BCE during prompt draw.
@@ -115,7 +118,7 @@ Static 16-Color ANSI Configs (Starship · Neovim · bat & delta · Lazygit · Ya
 ### Neovim (`src/.config/nvim/init.lua` + `colors/ansi.lua`)
 - **16-color `cterm` only:** `vim.opt.termguicolors = false`, `vim.o.background = vim.env.DOTFILES_THEME_VARIANT or "dark"`, and `colors/ansi.lua` uses strictly `ctermfg`/`ctermbg` `0–15` + `NONE` + `bold`/`italic`/`underline`/`reverse`.
 - **Light-mode `CursorLine`:** `CursorLine` uses `underline = true` when `background == "light"` and `ctermbg = 0` when dark (avoids dark-on-dark highlight on light schemes).
-- **`lualine.nvim`:** Uses an explicit 16-color `cterm` theme (`mode_fg = light ? 15 : 0`, `b`/`c` = `fg = 7, bg = 0`). Do **not** set `theme = "auto"` — under `termguicolors = false`, `auto` renders dark-on-dark and `NONE` inherits `StatusLine`'s `ctermbg = 0`.
+- **`lualine.nvim` & `StatusLine`:** Mode pills use `fg = 4/2/5/1/3, bg = "NONE", gui = "bold,reverse"` (terminal `BG` text on colored pill — works on 100% of dark & light themes with no `DOTFILES_THEME_VARIANT` hack). Middle bar (`b`/`c`) and `StatusLine` / `StatusLineNC` use `ctermbg = "NONE"` so `NONE` never inherits a `ctermbg = 0` background. Do **not** set `theme = "auto"` — under `termguicolors = false`, `auto` renders dark-on-dark.
 - **Headless Treesitter preview (`preview-theme.sh`):** Must call `vim.treesitter.get_parser(buf, "python"):parse()` before `vim.inspect_pos()`, and walk `info.treesitter` backwards skipping empty captures like `@spell` (which otherwise mask `@comment` and `@string.documentation`).
 
 ### `bat` & `git-delta` (`bat-ansi.tmTheme` + `git/theme.conf`)
@@ -127,7 +130,7 @@ Static 16-Color ANSI Configs (Starship · Neovim · bat & delta · Lazygit · Ya
 
 ### Yazi (`src/.config/yazi/theme.toml` + `init.lua`)
 - **Ratatui color names:** Yazi supports 17 named colors (`"white"` = ANSI 15, `"gray"` = ANSI 7, `"darkgray"` = ANSI 8, `"black"` = ANSI 0) — there is **no `"lightwhite"`** keyword.
-- **Mode pill contrast + rounded caps:** Yazi's preset `Status:mode()` reads `style.main:bg()` to paint `sep_left`/`sep_right` (``/``), so `normal_main` cannot drop `bg` for `reversed = true`. Instead, `init.lua` wraps `Status:style()` when `DOTFILES_THEME_VARIANT == "light"` to patch `st.main:fg("white")` (ANSI 15) while keeping `bg`. Alt segments (`normal_alt`, `select_alt`, `unset_alt`, `tabs.inactive`, `progress_normal`) use `fg = "white", bg = "black"`.
+- **Universal dark/light status bar (no Lua workaround):** Mode pills (`normal_main`, `select_main`, `unset_main`, `tabs.active`) use `{ fg = "blue"|"green"|"red", reversed = true, bold = true }` with flat separators (`sep_left = { open = "", close = "" }`, `sep_right = { open = "", close = "" }`) — rounded ``/`` caps are intentionally omitted because Yazi's preset `Status:mode()` reads `style.main:bg()`, which is unset under `reversed = true`. Middle bar (`overall`, `*_alt`, `tabs.inactive`, `progress_normal`) uses `{ fg = "reset", bg = "reset" }`. Works natively on 100% of dark and light themes without `-x`.
 
 ### `eza` & `dircolors` (`eza/theme.yml` + `dircolors`)
 - **Header underline:** `eza` merges `theme.yml` over built-in defaults (`is_underline: true` on `header`); omitting `is_underline` leaves underlines on, so `header` explicitly sets `is_underline: false`.
@@ -135,6 +138,9 @@ Static 16-Color ANSI Configs (Starship · Neovim · bat & delta · Lazygit · Ya
 
 ### Shell, Preview & Upstream Gogh Caveats
 - **Portable `awk`:** Never use GNU-awk-only `strtonum("0x...")` — all scripts use a portable POSIX `hex2dec()` helper.
-- **Sticky temporary previews:** Because OSC 4/10/11/12 is global to the terminal, restoring the active palette repaints scrollback. Temporary previews (`-t NAME -p`, `-r -p`, `-t NAME -T -p`) therefore pipe headless output through `_paint_preview_rgb()` (1:1 ANSI→Gogh RGB table lookup, zero color math) so each previewed block keeps its own `BG`, `FG`, and 16 colors in scrollback without altering the live terminal palette. Only interactive `ly`/`lg` (if opened via `y`) temporarily emits OSC and restores `~/.config/osc-palette.sh` on exit.
+- **Sticky temporary previews & clean exit:** Because OSC 4/10/11/12 is global to the terminal, restoring the active palette repaints scrollback. Temporary previews (`-t NAME -p`, `-r -p`, `-t NAME -T -p`) therefore pipe headless output through `_paint_preview_rgb()` (1:1 ANSI→Gogh RGB table lookup, zero color math) so each previewed block keeps its own `BG`, `FG`, and 16 colors in scrollback without altering the live terminal palette. Only interactive `ly`/`lg` (if opened via `y`) temporarily emits OSC; an `EXIT`/`INT`/`TERM` `_cleanup` trap always resets SGR (`\033[0m\033[49m\033[K`) and restores `~/.config/osc-palette.sh` even on `Ctrl+C`.
 - **Live reload of lazy-loaded CLI:** Once `set-theme` is called in an open shell, it stays loaded in memory; after editing `~/.config/dotfiles-theme.sh`, run `source ~/.config/dotfiles-theme.sh` in that shell.
-- **Upstream Gogh palette quality & `--fix` (`-x`):** Because palettes are emitted untouched by default, 285 of 1,279 community Gogh schemes (22.3%) have at least one broken ANSI slot (21 merge slot `0`/`7` like `Paris`; 128 blend slot `8` into `bg`; 98 blend a normal slot `1–6`; 112 blend a bright slot `9–14` like `Minimal Kiwi Theme`). `set-theme` warns at the end of apply/preview with exact within-theme slot-copy suggestions (`7<-15`, `8<-7`, `9<-1`, etc.). Pass `-x`/`--fix` (works with `-p`) to apply those slot copies without inventing any new colors; `-x` errors on clean themes.
+- **Upstream Gogh palette quality & `--fix` (`-x`):** Because Starship, Neovim `lualine`, and Yazi handle dark `7`/`15` and merged `0`/`7` natively via `inverted`/`reverse` + `none`/`reset`, `-x`/`--fix` is strictly scoped to **genuinely broken upstream palettes** where colors vanish into `bg`:
+  1. **Slot `8` (`bright-black`, comments/docstrings)** blends into `bg` (`|lum(c8) - lum(bg)| < 25`) → copies readable slot `7` or `fg` (`8<-7` / `8<-fg`).
+  2. **Accent slot (`1–6` or `9–14`)** blends into `bg` (`< 35`) while its normal/bright pair is readable (`>= 35`) → copies from its pair (`k<-k+8` / `k+8<-k`, e.g., `Minimal Kiwi Theme`).
+  `set-theme` warns at the end of apply/preview with exact slot-copy suggestions. Pass `-x`/`--fix` (works with `-p`) to apply those within-theme copies (zero invented colors); `-x` exits non-zero on clean themes (including `Tokyo Night Light`, `Kanagawa Lotus`, `Gruvbox Light`, and `Paris`, which work natively).

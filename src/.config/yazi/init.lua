@@ -18,16 +18,6 @@ function Entity:icon()
 	return icon and (icon.text .. " ") or ""
 end
 
--- Match Neovim lualine: light themes use ANSI 15 ("white") text on colored mode pills; dark themes keep ANSI 0 ("black")
-if os.getenv("DOTFILES_THEME_VARIANT") == "light" then
-	local _orig_status_style = Status.style
-	function Status:style()
-		local st = _orig_status_style(self)
-		st.main = st.main:fg("white")
-		return st
-	end
-end
-
 require("git"):setup()
 
 require("detailed"):setup()

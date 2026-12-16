@@ -262,7 +262,7 @@ _need_curl() {
 # Zig — downloaded to a temp dir solely for treesitter parser compilation,
 # then removed immediately.  No permanent install; no state tracking needed.
 _install_zig_temp() {
-    ZIG_TEMP_DIR="" ZIG_TEMP_BIN=""
+    ZIG_TEMP_DIR="" ZIG_TEMP_BIN="" ZIG_TEMP_CC=""
     _need_curl zig || return 1
     [ -z "${ARCH_ZIG:-}" ] && { log_warn "No zig build for $(uname -m) — treesitter parsers may not compile."; return 1; }
 
@@ -293,8 +293,15 @@ _install_zig_temp() {
         zig_lib_dir="$(dirname "$PREFIX_BIN")/lib/zig-${ver}"
         mv "$tmp_dir/$pkg" "$zig_lib_dir"
         rm -rf "$tmp_dir"
+        chmod -R a+rX "$zig_lib_dir" 2>/dev/null || true
         ln -sf "$zig_lib_dir/zig" "${PREFIX_BIN}/zig"
         ZIG_TEMP_DIR="$zig_lib_dir"
+        # tree-sitter build invokes `cc` directly (does not auto-discover `zig`)
+        if ! command -v cc &>/dev/null; then
+            printf '#!/bin/sh\nexec "%s/zig" cc "$@"\n' "$zig_lib_dir" > "${PREFIX_BIN}/cc"
+            chmod a+rx "${PREFIX_BIN}/cc" 2>/dev/null || true
+            ZIG_TEMP_CC="${PREFIX_BIN}/cc"
+        fi
         log_ok "zig $ver ready (temporary)"
     else
         log_warn "zig download failed — treesitter parsers may not compile."
@@ -304,6 +311,10 @@ _install_zig_temp() {
 }
 
 _cleanup_zig_temp() {
+    if [ -n "${ZIG_TEMP_CC:-}" ] && [ -f "$ZIG_TEMP_CC" ]; then
+        rm -f "$ZIG_TEMP_CC"
+        ZIG_TEMP_CC=""
+    fi
     [ -n "${ZIG_TEMP_DIR:-}" ] && [ -d "$ZIG_TEMP_DIR" ] || return 0
     rm -rf "$ZIG_TEMP_DIR"
     rm -f "${PREFIX_BIN}/zig"
@@ -1121,10 +1132,18 @@ apply_dotfiles() {
         local _path="/usr/local/bin:/usr/bin:/bin"
         [ "$USER_LOCAL" = true ] && _path="${PREFIX_BIN}:${_path}"
 
-        # Zig is the C compiler for treesitter parsers.  Use system zig if present;
-        # otherwise install a temporary copy to PREFIX_BIN and remove after compilation.
-        if ! command -v zig &>/dev/null; then
-            _install_zig_temp || true
+        # Use existing cc/gcc when available; otherwise install temporary zig + cc shim
+        # for tree-sitter parser compilation and remove both immediately afterward.
+        if ! command -v cc &>/dev/null; then
+            if command -v zig &>/dev/null; then
+                local _sys_zig
+                _sys_zig=$(command -v zig)
+                printf '#!/bin/sh\nexec "%s" cc "$@"\n' "$_sys_zig" > "${PREFIX_BIN}/cc"
+                chmod a+rx "${PREFIX_BIN}/cc" 2>/dev/null || true
+                ZIG_TEMP_CC="${PREFIX_BIN}/cc"
+            else
+                _install_zig_temp || true
+            fi
         fi
 
         if [ "$ROLE" = "root" ]; then

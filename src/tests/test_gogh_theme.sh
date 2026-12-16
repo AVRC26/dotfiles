@@ -57,6 +57,8 @@ Catppuccin Mocha|dark|#1e1e2e|#cdd6f4|#f5e0dc|#45475a|#f38ba8|#a6e3a1|#f9e2af|#8
 Catppuccin Latte|light|#eff1f5|#4c4f69|#dc8a78|#5c5f77|#d20f39|#40a02b|#df8e1d|#1e66f5|#ea76cb|#179299|#acb0be|#6c6f85|#de293e|#49af3d|#eea02d|#456eff|#fe85d8|#2d9fa8|#bcc0cc
 Gruvbox Light|light|#fbf1c7|#3c3836|#3c3836|#fbf1c7|#cc241d|#98971a|#d79921|#458588|#b16286|#689d6a|#7c6f64|#928374|#9d0006|#79740e|#b57614|#076678|#8f3f71|#427b58|#3c3836
 Paris|dark|#1f142e|#faf5ff|#faf5ff|#1f142e|#f04f78|#4bd278|#ffe04a|#6df2ff|#c8a2ff|#6df2ff|#1f142e|#c8a2ff|#f04f78|#4bd278|#ffe04a|#6df2ff|#c8a2ff|#6df2ff|#faf5ff
+Tokyo Night Light|light|#d5d6db|#343b58|#343b58|#0f0f14|#8c4351|#485e30|#8f5e15|#34548a|#5a4a78|#0f4b6e|#343b58|#9699a3|#8c4351|#485e30|#8f5e15|#34548a|#5a4a78|#0f4b6e|#343b58
+Minimal Kiwi Theme|dark|#212121|#828989|#828989|#191919|#F44747|#C3E88D|#FFCB6B|#6796E6|#F07178|#89DDFF|#B2CCD6|#191919|#3D1212|#1A2536|#3D3019|#6796E6|#3D1D1F|#1F3538|#2B3236
 EOF
 cp "$SRC_DIR/.config/starship/"*.toml "$TMP_HOME/.config/starship/"
 cp "$SRC_DIR/theme.sh" "$TMP_HOME/.config/dotfiles-theme.sh"
@@ -84,6 +86,9 @@ starship_count=$(find "$SRC_DIR/.config/starship" -maxdepth 1 -name '*.toml' | w
 assert_ok "8 Starship templates present" test "$starship_count" -eq 8
 assert_ok "Starship templates have no COLOR_* placeholders" bash -c "! grep -q '{{COLOR_' '$SRC_DIR/.config/starship/'*.toml"
 assert_ok "Starship templates define [palettes.*]" bash -c "for f in '$SRC_DIR/.config/starship/'*.toml; do grep -q '^\[palettes\.' \"\$f\" || exit 1; done"
+if command -v starship &>/dev/null; then
+    assert_ok "All 8 Starship templates parse cleanly in starship" bash -c "for f in '$SRC_DIR/.config/starship/'*.toml; do STARSHIP_CONFIG=\"\$f\" starship print-config >/dev/null 2>&1 || exit 1; done"
+fi
 
 assert_ok "yazi/theme.toml has no placeholders" bash -c "! grep -q '{{' '$SRC_DIR/.config/yazi/theme.toml'"
 assert_ok "yazi/theme.toml has [filetype] section" grep -q '^\[filetype\]' "$SRC_DIR/.config/yazi/theme.toml"
@@ -149,9 +154,16 @@ prev_out=$(run_in_bashrc 'set-theme --preview' </dev/null 2>&1)
 prev_rc=$?
 assert_ok "set-theme --preview exits 0 non-interactively" test "$prev_rc" -eq 0
 assert_contains "--preview renders PALETTE section" "$prev_out" "PALETTE"
+assert_contains "--preview renders all Starship templates when -T omitted" "$prev_out" "── sanmue ──"
 assert_contains "--preview renders GIT DIFF section" "$prev_out" "GIT DIFF"
 assert_contains "--preview includes staged TypeScript diff" "$prev_out" "theme.ts"
 assert_not_contains "--preview skips interactive prompt when not a TTY" "$prev_out" "Open interactive TUI previews"
+
+single_tmpl_prev=$(run_in_bashrc 'set-theme -T moir -p' </dev/null 2>&1)
+assert_contains "-T NAME -p renders only the requested template" "$single_tmpl_prev" "── moir ──"
+assert_not_contains "-T NAME -p omits other templates" "$single_tmpl_prev" "── sanmue ──"
+after_tmpl=$(<"$TMP_HOME/.config/dotfiles-starship-template")
+assert_ok "-T NAME -p does not overwrite saved active template" test "$after_tmpl" = "sanmue"
 
 tmp_prev_out=$(run_in_bashrc 'set-theme --theme "Catppuccin Latte" --preview' </dev/null 2>&1)
 assert_contains "-t NAME -p shows previewed theme name" "$tmp_prev_out" "Catppuccin Latte (light)"
@@ -176,19 +188,27 @@ sanmue_light=$(<"$TMP_HOME/.config/starship.toml")
 assert_contains "sanmue switches to light palette on light theme" "$sanmue_light" "palette     = 'light'"
 
 printf '\n==> 6. Theme health warning & --fix (-x)\n'
-paris_warn=$(run_in_bashrc 'set-theme -t Paris -p' </dev/null 2>&1)
-assert_contains "broken theme emits WARN at end of preview" "$paris_warn" "WARN:"
-assert_contains "Paris suggests 7<-15 slot copy" "$paris_warn" "7<-15"
+kiwi_warn=$(run_in_bashrc 'set-theme -t "Minimal Kiwi Theme" -p' </dev/null 2>&1)
+assert_contains "broken accent/comment theme emits WARN at end of preview" "$kiwi_warn" "WARN:"
+assert_contains "Minimal Kiwi suggests 8<-7 and 9<-1 slot copies" "$kiwi_warn" "8<-7, 9<-1"
 
-paris_fix=$(run_in_bashrc 'set-theme -t Paris -x' 2>&1)
-assert_contains "--fix applies slot copy for broken theme" "$paris_fix" "slot fix: 7<-15"
-paris_osc=$(<"$TMP_HOME/.config/osc-palette.sh")
-assert_contains "--fix writes slot 15 hex into OSC 4;7" "$paris_osc" '_dot_osc "4;7;#faf5ff"'
+kiwi_fix=$(run_in_bashrc 'set-theme -t "Minimal Kiwi Theme" -x' 2>&1)
+assert_contains "--fix applies slot copies for broken accent theme" "$kiwi_fix" "slot fix: 8<-7, 9<-1"
+kiwi_osc=$(<"$TMP_HOME/.config/osc-palette.sh")
+assert_contains "--fix writes slot 1 hex into OSC 4;9" "$kiwi_osc" '_dot_osc "4;9;#F44747"'
 
 clean_fix=$(run_in_bashrc 'set-theme -t "Catppuccin Mocha" -x' 2>&1)
 clean_fix_rc=$?
 assert_ok "--fix on clean theme exits non-zero" test "$clean_fix_rc" -ne 0
 assert_contains "--fix on clean theme reports not needed" "$clean_fix" "not needed"
+
+tnl_fix=$(run_in_bashrc 'set-theme -t "Tokyo Night Light" -x' 2>&1)
+tnl_fix_rc=$?
+assert_ok "Tokyo Night Light works natively without --fix (exits non-zero)" test "$tnl_fix_rc" -ne 0
+
+paris_fix=$(run_in_bashrc 'set-theme -t "Paris" -x' 2>&1)
+paris_fix_rc=$?
+assert_ok "Paris works natively without --fix (exits non-zero)" test "$paris_fix_rc" -ne 0
 
 printf '\n========================================\n'
 printf 'Passed: %d  Failed: %d\n' "$PASS_COUNT" "$FAIL_COUNT"

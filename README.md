@@ -26,7 +26,7 @@ curl -fsSL https://raw.githubusercontent.com/AVRC26/dotfiles/master/dotfiles-boo
     | bash -s -- --install-self
 ```
 
-> `--install-self` detects whether you have root. With root it runs a full system bootstrap then applies dotfiles to `$SUDO_USER`. Without root it auto-switches to `--user-local` mode. Zero Python required at runtime — theme switching is pure Bash + OSC 4/10/11/12.
+> `--install-self` detects whether you have root. With root it runs a full system bootstrap then applies dotfiles to `$SUDO_USER`. Without root it auto-switches to `--user-local` mode.
 
 ---
 
@@ -74,7 +74,7 @@ Installs binaries to `~/.local/bin`. Existing tools on your PATH (`rg`, `fzf`, `
 
 ## Themes — Linux / WSL
 
-Powered by **[Gogh](https://github.com/Gogh-Co/Gogh)** (1,279 terminal color schemes) driving live **OSC 4/10/11/12** across static 16-color ANSI configs for Neovim, Starship, `dircolors`, `eza`, `git`/`delta`, Lazygit, Yazi, `bat`, and `fzf` — **pure Bash, zero Python**:
+Powered by **[Gogh](https://github.com/Gogh-Co/Gogh)** (1,279 terminal color schemes) driving live **OSC 4/10/11/12** across static 16-color ANSI configs for Neovim, Starship, `dircolors`, `eza`, `git`/`delta`, Lazygit, Yazi, `bat`, and `fzf`:
 
 ```bash
 set-theme --help                                # classic themes with 16-color + cursor swatches
@@ -85,7 +85,7 @@ set-theme --search catppuccin                   # search with live 16-color swat
 set-theme --list --variant dark                 # browse all dark Gogh schemes
 set-theme --random --variant dark               # apply a random dark scheme
 set-theme --preview                             # headless preview (+ optional ly/lg); -t NAME -p or -r -p previews without saving
-set-theme -t "Paris" -p -x                      # apply suggested within-theme ANSI slot copies for broken Gogh themes (-x/--fix)
+set-theme -t "Minimal Kiwi Theme" -p -x         # apply suggested within-theme ANSI slot copies for broken Gogh themes (-x/--fix)
 set-theme --update                              # refresh ~/.config/gogh-themes.tsv from Gogh
 get-theme                                       # show active theme, variant, and template
 ```
@@ -141,7 +141,7 @@ For **MobaXterm**, **macOS**, and detailed font setup see [src/README.md — Ter
 winget install Git.Git
 ```
 
-All other tools (Neovim, Starship, ripgrep, fzf, zig, delta, lazygit, yazi, bat, eza, tree-sitter) are installed automatically by the setup script when missing. Theme switching (`Set-Theme`) is pure PowerShell — zero Python required.
+All other tools (Neovim, Starship, ripgrep, fzf, zig, delta, lazygit, yazi, bat, eza, tree-sitter) are installed automatically by the setup script when missing.
 
 ### Clone and install
 

@@ -49,7 +49,11 @@ if command -v eza &>/dev/null; then
 else
     alias ll='ls -lart'
 fi
+alias nv='nvim'
 alias vi='nvim'
+alias vim='nvim'
+export EDITOR='nvim'
+export VISUAL='nvim'
 
 # ── Git aliases ──────────────────────────────────────────
 alias gs='git status'

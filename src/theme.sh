@@ -141,16 +141,7 @@ _dotfiles_analyze_theme_row() {
             bg = lum(c[3]); fg = lum(c[4])
             fixes = ""
 
-            # 1. Slot 7 (white) merged with slot 0 (black) -> copy from slot 15 or fg
-            if (adiff(lum(c[13]), lum(c[6])) < 35) {
-                if (adiff(lum(c[21]), lum(c[6])) >= 35) {
-                    c[13] = c[21]; fixes = fixes "7<-15, "
-                } else if (adiff(fg, lum(c[6])) >= 35) {
-                    c[13] = c[4]; fixes = fixes "7<-fg, "
-                }
-            }
-
-            # 2. Slot 8 (comments/dim) blends into bg -> copy from slot 7 or fg
+            # 1. Slot 8 (comments/docstrings) blends into bg -> copy from readable slot 7 or fg
             if (adiff(lum(c[14]), bg) < 25) {
                 if (adiff(lum(c[13]), bg) >= 25) {
                     c[14] = c[13]; fixes = fixes "8<-7, "
@@ -159,7 +150,7 @@ _dotfiles_analyze_theme_row() {
                 }
             }
 
-            # 3. Normal (1-6) <-> Bright (9-14) fallback copies when one blends into bg
+            # 2. Normal (1-6) <-> Bright (9-14) fallback copies when one blends into bg
             for (k = 1; k <= 6; k++) {
                 ni = k + 6; bi = k + 14
                 nl = lum(c[ni]); bl = lum(c[bi])
@@ -278,11 +269,21 @@ EOF
     fi
 
     if [[ -n "$template" ]]; then
-        _dotfiles_apply_starship_template "$template" || return 1
-        _dot_info "Starship template: $template"
-        if [[ -z "$theme" && -z "$search" ]] && (( !do_list && !do_random )); then
-            (( do_preview )) && _dotfiles_preview_theme
-            return 0
+        if (( do_preview )); then
+            if [[ ! -f "$HOME/.config/starship/${template}.toml" ]]; then
+                _dot_err "set-theme: unknown starship template '$template' (not found: $HOME/.config/starship/${template}.toml)"
+                return 1
+            fi
+            if [[ -z "$theme" && -z "$search" ]] && (( !do_list && !do_random )); then
+                DOTFILES_PREVIEW_TEMPLATE="$template" _dotfiles_preview_theme
+                return $?
+            fi
+        else
+            _dotfiles_apply_starship_template "$template" || return 1
+            _dot_info "Starship template: $template"
+            if [[ -z "$theme" && -z "$search" ]] && (( !do_list && !do_random )); then
+                return 0
+            fi
         fi
     fi
 
@@ -376,7 +377,7 @@ EOF
             DOTFILES_THEME_VARIANT="$t_var" DOTFILES_PREVIEW_NAME="$name" DOTFILES_PREVIEW_VARIANT="$t_var" DOTFILES_PREVIEW_ROW="$row" \
                 _dotfiles_preview_theme --starship-template || _prev_rc=$?
         else
-            DOTFILES_THEME_VARIANT="$t_var" DOTFILES_PREVIEW_NAME="$name" DOTFILES_PREVIEW_VARIANT="$t_var" DOTFILES_PREVIEW_ROW="$row" \
+            DOTFILES_THEME_VARIANT="$t_var" DOTFILES_PREVIEW_NAME="$name" DOTFILES_PREVIEW_VARIANT="$t_var" DOTFILES_PREVIEW_ROW="$row" DOTFILES_PREVIEW_TEMPLATE="$template" \
                 _dotfiles_preview_theme || _prev_rc=$?
         fi
         if (( do_fix )); then

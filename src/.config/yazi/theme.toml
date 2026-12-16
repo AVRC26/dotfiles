@@ -24,23 +24,23 @@ current = { reversed = true, bold = true }
 preview = { underline = true }
 
 [tabs]
-active   = { fg = "black", bg = "blue", bold = true }
-inactive = { fg = "white", bg = "black" }
+active   = { fg = "blue", reversed = true, bold = true }
+inactive = { fg = "reset", bg = "reset" }
 
 [mode]
-normal_main = { fg = "black", bg = "blue", bold = true }
-normal_alt  = { fg = "white", bg = "black" }
+normal_main = { fg = "blue", reversed = true, bold = true }
+normal_alt  = { fg = "reset", bg = "reset" }
 
-select_main = { fg = "black", bg = "green", bold = true }
-select_alt  = { fg = "white", bg = "black" }
+select_main = { fg = "green", reversed = true, bold = true }
+select_alt  = { fg = "reset", bg = "reset" }
 
-unset_main  = { fg = "black", bg = "red", bold = true }
-unset_alt   = { fg = "white", bg = "black" }
+unset_main  = { fg = "red", reversed = true, bold = true }
+unset_alt   = { fg = "reset", bg = "reset" }
 
 [status]
-overall   = { fg = "white", bg = "black" }
-sep_left  = { open = "", close = "" }
-sep_right = { open = "", close = "" }
+overall   = { fg = "reset", bg = "reset" }
+sep_left  = { open = "", close = "" }
+sep_right = { open = "", close = "" }
 
 perm_sep   = { fg = "darkgray" }
 perm_type  = { fg = "blue" }
@@ -49,8 +49,8 @@ perm_write = { fg = "red" }
 perm_exec  = { fg = "green" }
 
 progress_label  = { fg = "reset", bold = true }
-progress_normal = { fg = "white", bg = "black" }
-progress_error  = { fg = "red", bg = "black" }
+progress_normal = { fg = "reset", bg = "reset" }
+progress_error  = { fg = "red", bg = "reset" }
 
 [which]
 mask            = { bg = "black" }

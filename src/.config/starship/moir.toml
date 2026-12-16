@@ -14,18 +14,17 @@ ${custom.cpu_load}\
 ${custom.disk_usage}\
 [{{SEP_TRANS}}](bg:color_seg4 fg:color_seg3)\
 $cmd_duration\
-[{{SEP_TRANS}}](bg:color_seg6 fg:color_seg4)\
+[{{SEP_TRANS}}](fg:color_seg4)\
 $battery\
 $status\
 $jobs\
-[{{SEP_TRANS}}](fg:color_seg6)\
 $line_break\
 $os(bg:color_surface)\
 [{{SEP_TRANS}}](bg:color_surface fg:color_seg0)\
 $username\
 $hostname\
 $localip\
-[{{SEP_TRANS}}](bg:color_seg1 fg:color_surface)\
+[{{SEP_TRANS}}](fg:color_seg1 inverted)\
 $directory\
 [{{SEP_TRANS}}](bg:color_seg2 fg:color_seg1)\
 $vcsh\
@@ -113,7 +112,7 @@ $solidity\
 $direnv\
 $custom\
 $fill\
-[](fg:color_seg6 bg:none)\
+[](fg:color_seg6)\
 $time\
 $line_break\
 [ ╰─](fg:color_seg6)\
@@ -123,15 +122,15 @@ palette = 'dark'
 
 [palettes.dark]
 color_seg0 = "red"
-color_seg1 = "blue"
+color_seg1 = "yellow"
 color_seg2 = "purple"
 color_seg3 = "green"
 color_seg4 = "cyan"
-color_seg5 = "yellow"
-color_seg6 = "white"
+color_seg5 = "blue"
+color_seg6 = "bright-black"
 color_bg      = "black"
-color_surface = "black"
-color_text = "white"
+color_surface = "none"
+color_text = "none"
 color_fg   = "black"
 color_ok   = "green"
 color_err  = "red"
@@ -139,15 +138,15 @@ color_warn = "yellow"
 
 [palettes.light]
 color_seg0 = "red"
-color_seg1 = "blue"
+color_seg1 = "yellow"
 color_seg2 = "purple"
 color_seg3 = "green"
 color_seg4 = "cyan"
-color_seg5 = "yellow"
-color_seg6 = "black"
+color_seg5 = "blue"
+color_seg6 = "bright-black"
 color_bg      = "black"
-color_surface = "black"
-color_text = "white"
+color_surface = "none"
+color_text = "none"
 color_fg   = "bright-white"
 color_ok   = "green"
 color_err  = "red"
@@ -155,12 +154,12 @@ color_warn = "yellow"
 
 [git_branch]
 symbol = ""
-style  = "bg:color_seg2 fg:color_fg"
-format = '[[ $symbol $branch ](bg:color_seg2 fg:color_fg)]($style)'
+style  = "fg:color_seg2 inverted"
+format = '[[ $symbol $branch ](fg:color_seg2 inverted)]($style)'
 
 [git_status]
-style       = "bg:color_seg2 fg:color_fg"
-format      = '([ $all_status$ahead_behind ](bg:color_seg2 fg:color_fg))'
+style       = "fg:color_seg2 inverted"
+format      = '([ $all_status$ahead_behind ](fg:color_seg2 inverted))'
 conflicted  = "$count "
 ahead       = "$count"
 behind      = "$count"
@@ -179,12 +178,12 @@ only_detached      = true
 commit_hash_length = 8
 tag_disabled       = false
 tag_symbol         = '  '
-style              = 'bg:color_seg2 fg:color_fg'
-format             = '([ $hash$tag ](bg:color_seg2 fg:color_fg))'
+style              = 'fg:color_seg2 inverted'
+format             = '([ $hash$tag ](fg:color_seg2 inverted))'
 
 [git_metrics]
-added_style   = 'bg:color_seg2 fg:color_fg'
-deleted_style = 'bg:color_seg2 fg:color_fg'
+added_style   = 'fg:color_seg2 inverted'
+deleted_style = 'fg:color_seg2 inverted'
 format        = '([+$added ]($added_style)[-$deleted ]($deleted_style))'
 disabled      = false
 
@@ -200,7 +199,7 @@ style    = "bg:color_surface fg:color_text"
 format   = "[ $hostname ](bg:color_surface fg:color_text)"
 
 [directory]
-style             = "bg:color_seg1 fg:color_fg"
+style             = "fg:color_seg1 inverted"
 format            = "[ $read_only$path ]($style)"
 read_only         = '󰌾 '
 home_symbol       = " "
@@ -210,40 +209,40 @@ truncate_to_repo  = false
 
 [time]
 disabled = false
-style    = "bg:color_seg6 fg:color_fg"
-format   = '[ $time ](bg:color_seg6 fg:color_fg)'
+style    = "inverted"
+format   = '[ $time ](fg:color_seg6 inverted)'
 
 [memory_usage]
 disabled  = false
 threshold = -1
-style     = "bg:color_seg1 fg:color_fg"
-format    = '[ 󰍛 ${ram_pct} ](bg:color_seg1 fg:color_fg)'
+style     = "fg:color_seg1 inverted"
+format    = '[ 󰍛 ${ram_pct} ](fg:color_seg1 inverted)'
 
 [custom.cpu_load]
 description = "1-minute normalized CPU load %"
 command     = "awk -v n=$(nproc) '{printf \"%.0f%%\", ($1/n)*100}' /proc/loadavg"
 symbol      = "󰻠"
-style       = "bg:color_seg2 fg:color_fg"
-format      = '[ $symbol $output ](bg:color_seg2 fg:color_fg)'
+style       = "fg:color_seg2 inverted"
+format      = '[ $symbol $output ](fg:color_seg2 inverted)'
 when        = "true"
 
 [custom.disk_usage]
 description = "Used % of root filesystem"
 command     = "df -h / | awk 'NR==2{print $5}'"
 symbol      = "󰋊"
-style       = "bg:color_seg3 fg:color_fg"
-format      = '[ $symbol $output ](bg:color_seg3 fg:color_fg)'
+style       = "fg:color_seg3 inverted"
+format      = '[ $symbol $output ](fg:color_seg3 inverted)'
 when        = "true"
 
 [cmd_duration]
-style    = "bg:color_seg4 fg:color_fg"
-format   = '[  $duration ](bg:color_seg4 fg:color_fg)'
+style    = "fg:color_seg4 inverted"
+format   = '[  $duration ](fg:color_seg4 inverted)'
 disabled = false
 
 [cpp]
 symbol = ""
-style  = "bg:color_seg3 fg:color_fg"
-format = '[ $symbol $version ](bg:color_seg3 fg:color_fg)'
+style  = "fg:color_seg3 inverted"
+format = '[ $symbol $version ](fg:color_seg3 inverted)'
 
 [buf]
 symbol = ""
@@ -596,15 +595,15 @@ full_symbol        = "󰁹"
 charging_symbol    = "󰂄"
 discharging_symbol = "󰁽"
 empty_symbol       = "󰂎"
-format             = '[ $symbol $percentage ](bg:color_seg6 fg:color_fg) '
+format             = '[ $symbol $percentage ](fg:color_seg6 inverted) '
 
 [[battery.display]]
 threshold = 100
-style     = "bg:color_seg6 fg:color_fg"
+style     = "inverted"
 
 [os]
 disabled = false
-style    = "bg:color_seg0 fg:color_bg"
+style    = "fg:color_seg0 inverted"
 format   = "[ $symbol ]($style)"
 
 [os.symbols]
@@ -679,31 +678,31 @@ tcsh_indicator       = "󰰤"
 nu_indicator         = "❯"
 xonsh_indicator      = ""
 unknown_indicator    = ''
-style                = "bg:color_seg0 fg:color_fg"
-format               = '[ $indicator ](bg:color_seg0 fg:color_fg)'
+style                = "fg:color_seg0 inverted"
+format               = '[ $indicator ](fg:color_seg0 inverted)'
 
 [sudo]
 symbol   = ''
-style    = "bg:color_seg0 fg:color_fg"
-format   = '[ $symbol ](bg:color_seg0 fg:color_fg)'
+style    = "fg:color_seg0 inverted"
+format   = '[ $symbol ](fg:color_seg0 inverted)'
 disabled = false
 
 [shlvl]
 symbol   = ''
-style    = "bg:color_seg0 fg:color_fg"
-format   = '[ $symbol $shlvl ](bg:color_seg0 fg:color_fg)'
+style    = "fg:color_seg0 inverted"
+format   = '[ $symbol $shlvl ](fg:color_seg0 inverted)'
 disabled = false
 
 [status]
 disabled = false
-format   = '[ $status:$common_meaning ](bg:color_seg6 fg:color_err)'
+format   = '[ $status:$common_meaning ](fg:color_err inverted)'
 
 [jobs]
 symbol           = ''
 number_threshold = 1
 symbol_threshold = 1
-style            = "bg:color_seg6 fg:color_fg"
-format           = '[ $symbol $number ](bg:color_seg6 fg:color_fg)'
+style            = "inverted"
+format           = '[ $symbol $number ](fg:color_seg6 inverted)'
 disabled         = false
 
 [fill]

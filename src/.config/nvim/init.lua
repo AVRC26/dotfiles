@@ -313,39 +313,38 @@ require("lazy").setup({
   {
     "nvim-lualine/lualine.nvim",
     config = function()
-      -- Explicit 16-color ANSI theme (cterm 0..15 + NONE) so lualine never
-      -- falls back to dark-on-dark when termguicolors = false.
-      local mode_fg = (vim.o.background == "light") and 15 or 0
+      -- Explicit 16-color ANSI theme: reverse mode pills use terminal BG as text
+      -- (works on 100% of dark & light themes even when slots 7/15 are dark).
       local ansi_lualine = {
         normal   = {
-          a = { fg = mode_fg, bg = 4, gui = "bold" },
-          b = { fg = 7, bg = 0 },
-          c = { fg = 7, bg = 0 },
+          a = { fg = 4, bg = "NONE", gui = "bold,reverse" },
+          b = { fg = "NONE", bg = "NONE" },
+          c = { fg = "NONE", bg = "NONE" },
         },
         insert   = {
-          a = { fg = mode_fg, bg = 2, gui = "bold" },
-          b = { fg = 7, bg = 0 },
-          c = { fg = 7, bg = 0 },
+          a = { fg = 2, bg = "NONE", gui = "bold,reverse" },
+          b = { fg = "NONE", bg = "NONE" },
+          c = { fg = "NONE", bg = "NONE" },
         },
         visual   = {
-          a = { fg = mode_fg, bg = 5, gui = "bold" },
-          b = { fg = 7, bg = 0 },
-          c = { fg = 7, bg = 0 },
+          a = { fg = 5, bg = "NONE", gui = "bold,reverse" },
+          b = { fg = "NONE", bg = "NONE" },
+          c = { fg = "NONE", bg = "NONE" },
         },
         replace  = {
-          a = { fg = mode_fg, bg = 1, gui = "bold" },
-          b = { fg = 7, bg = 0 },
-          c = { fg = 7, bg = 0 },
+          a = { fg = 1, bg = "NONE", gui = "bold,reverse" },
+          b = { fg = "NONE", bg = "NONE" },
+          c = { fg = "NONE", bg = "NONE" },
         },
         command  = {
-          a = { fg = mode_fg, bg = 3, gui = "bold" },
-          b = { fg = 7, bg = 0 },
-          c = { fg = 7, bg = 0 },
+          a = { fg = 3, bg = "NONE", gui = "bold,reverse" },
+          b = { fg = "NONE", bg = "NONE" },
+          c = { fg = "NONE", bg = "NONE" },
         },
         inactive = {
-          a = { fg = 8, bg = 0 },
-          b = { fg = 8, bg = 0 },
-          c = { fg = 8, bg = 0 },
+          a = { fg = 8, bg = "NONE" },
+          b = { fg = 8, bg = "NONE" },
+          c = { fg = 8, bg = "NONE" },
         },
       }
       require("lualine").setup({

@@ -104,11 +104,11 @@ palette     = 'theme'
 
 [palettes.theme]
 color_seg0 = "red"
-color_seg1 = "blue"
+color_seg1 = "yellow"
 color_seg2 = "purple"
 color_seg3 = "green"
 color_seg4 = "cyan"
-color_seg5 = "yellow"
+color_seg5 = "blue"
 color_seg6 = "bright-black"
 color_bg   = "black"
 color_text = "white"

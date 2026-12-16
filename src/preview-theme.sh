@@ -11,7 +11,19 @@ done
 PREVIEW_COLS="${COLUMNS:-$(tput cols </dev/tty 2>/dev/null || echo 100)}"
 
 tmp=$(mktemp -d -t dotfiles-preview.XXXXXX) || exit 1
-trap 'rm -rf -- "$tmp"' EXIT
+_OSC_MODIFIED=0
+_cleanup() {
+    rm -rf -- "$tmp"
+    if [[ -t 1 ]]; then
+        printf '\033[0m\033[49m\033[K'
+        if (( _OSC_MODIFIED )) && [[ -f "$HOME/.config/osc-palette.sh" ]]; then
+            source "$HOME/.config/osc-palette.sh"
+        fi
+    fi
+}
+trap _cleanup EXIT
+trap 'exit 130' INT
+trap 'exit 143' TERM
 
 # Seed a comprehensive git repo covering every eza filetype, git status, Python/TS tokens, and multi-hunk diffs
 mkdir -p "$tmp/src" "$tmp/docs"
@@ -34,47 +46,68 @@ chmod +x "$tmp/run.sh"
 ln -sf README.md "$tmp/link.md"
 ln -sf missing-target.txt "$tmp/broken.link"
 
-cat > "$tmp/src/sample.py" <<'EOF'
-"""Sample module for comprehensive theme preview."""
+cat > "$tmp/src/fib.py" <<'EOF'
+def fibonacci(n: int) -> int:
+    if n <= 1:
+        return n
+    return fibonacci(n - 1) + fibonacci(n - 2)
 
+
+def main() -> None:
+    for i in range(10):
+        print(f"fib({i}) = {fibonacci(i)}")
+EOF
+
+cat > "$tmp/src/sample.py" <<'EOF'
+"""Color theme manager."""
 from __future__ import annotations
 
-from dataclasses import dataclass, field
-import math
+import json
+import os
+from typing import Optional
 
-_MAX_RETRIES: int = 3
-_LIMIT: int = 10_000
-_LEGACY_MODE: bool = False
-_MASK: int = 0xFF
-
-
-@dataclass
-class PreviewConfig:
-    """Configuration container exercising classes, decorators, and types."""
-
-    name: str
-    threshold: float = 1.0
-    tags: list[str] = field(default_factory=list)
-
-    def summary(self, prefix: str = "cfg") -> str:
-        """Return a short summary label."""
-        return f"{prefix}:{self.name} ({len(self.tags)})"
+SUPPORTED = ["catppuccin", "gruvbox", "kanagawa", "monokai"]
+VERSION = (2, 0, 0)
 
 
-def _legacy_clamp(value: float) -> float:
-    """Deprecated helper scheduled for removal."""
-    if value < 0.0:
-        return 0.0
-    return value
+class ColorRole:
+    """Maps semantic names to palette hex colors."""
+
+    def __init__(self, name: str, hex_color: str, bold: bool = False) -> None:
+        if not hex_color.startswith("#"):
+            raise ValueError(f"Invalid hex: {hex_color!r}")
+        self.name = name
+        self.hex = hex_color
+        self.bold = bold
+
+    @property
+    def rgb(self) -> tuple[int, int, int]:
+        h = self.hex[1:]
+        return int(h[0:2], 16), int(h[2:4], 16), int(h[4:6], 16)
+
+    def is_dark(self) -> bool:
+        r, g, b = self.rgb
+        return (r * 299 + g * 587 + b * 114) // 1000 < 128
 
 
-def score(label: str, count: int = 42, ratio: float = 1.0) -> str | None:
-    """Compute a formatted preview score."""
-    # Check bounds before formatting
-    if count <= 0:
-        return None
-    enabled: bool = True if ratio >= 1.0 else False
-    return f"{label}: {len(label) + count} (ok={enabled})\n"
+class Theme:
+    """Manages a collection of color roles."""
+
+    def __init__(self, name: str, flavor: str = "") -> None:
+        self.name = name
+        self.flavor = flavor
+        self._roles: dict[str, ColorRole] = {}
+
+    def add(self, role: str, color: str) -> None:
+        self._roles[role] = ColorRole(role, color)
+
+    def get(self, role: str) -> Optional[ColorRole]:
+        return self._roles.get(role)
+
+    @property
+    def background(self) -> str:
+        bg = self._roles.get("BG")
+        return bg.hex if bg else "#1e1e2e"
 EOF
 
 cat > "$tmp/src/theme.ts" <<'EOF'
@@ -128,62 +161,30 @@ if command -v git &>/dev/null; then
     git -C "$tmp" add src/theme.ts docs/staged.md
 fi
 
-# Unstaged changes: 4 distinct hunks in src/sample.py (modify+add+delete constants,
-# modify method + add @property, pure delete legacy helper, modify logic + add try/except)
-cat > "$tmp/src/sample.py" <<'EOF'
-"""Sample module for comprehensive theme preview."""
-
-from __future__ import annotations
-
-from dataclasses import dataclass, field
-import math
-
-_MAX_RETRIES: int = 5
-_LIMIT: int = 9_950
-_ENABLE_PREVIEW: bool = True
-_MASK: int = 0xFF
+# Unstaged changes: exact fibonacci diff from legacy preview-themes.py for apples-to-apples comparison,
+# plus a few tiny unstaged edits in src/sample.py so `bat --style=numbers,changes` shows +, ~, _ gutter markers.
+sed -i -e 's/VERSION = (2, 0, 0)/VERSION = (2, 1, 0)/' -e 's/^SUPPORTED =/# Active theme families\nSUPPORTED =/' "$tmp/src/sample.py"
+cat > "$tmp/src/fib.py" <<'EOF'
+from functools import lru_cache
 
 
-@dataclass
-class PreviewConfig:
-    """Configuration container exercising classes, decorators, and types."""
-
-    name: str
-    threshold: float = 3.14
-    tags: list[str] = field(default_factory=list)
-
-    @property
-    def is_valid(self) -> bool:
-        """Return True when the threshold is finite and positive."""
-        return math.isfinite(self.threshold) and self.threshold > 0.0
-
-    def summary(self, prefix: str = "preview") -> str:
-        """Return a short summary label."""
-        return f"{prefix}:{self.name} [{len(self.tags)}]\n"
+@lru_cache(maxsize=None)
+def fibonacci(n: int) -> int:
+    if n < 0:
+        raise ValueError(f"n must be non-negative, got {n}")
+    if n <= 1:
+        return n
+    return fibonacci(n - 1) + fibonacci(n - 2)
 
 
-def score(label: str, count: int = 42, ratio: float = 3.14) -> str | None:
-    """Compute a formatted preview score.
+def fibonacci_sequence(limit: int) -> list[int]:
+    return [fibonacci(i) for i in range(limit)]
 
-    Args:
-        label: Display label for string and parameter tokens.
-        count: Integer threshold for number and operator tokens.
-        ratio: Floating-point multiplier.
 
-    Returns:
-        Formatted score string, or None when disabled.
-    """
-    # Check boolean, None, escape sequence, operators, builtins, and exceptions
-    if not _ENABLE_PREVIEW or count <= 0:
-        return None
-    try:
-        clamped: float = max(0.0, min(99.5, ratio))
-        if not isinstance(label, str):
-            raise ValueError(f"invalid label: {label!r}")
-    except ValueError:
-        return None
-    enabled: bool = True if clamped >= 1.0 else False
-    return f"{label}: {len(label) + count} (ratio={clamped}, ok={enabled})\n"
+def main() -> None:
+    seq = fibonacci_sequence(10)
+    for i, val in enumerate(seq):
+        print(f"fib({i:2d}) = {val}")
 EOF
 
 _hr=$'\033[90m────────────────────────────────────────────────────────────────\033[0m'
@@ -294,33 +295,38 @@ _emit_row_osc() {
     unset -f _tmp_osc
 }
 
-_render_headless() {
-if (( TEMPLATES_ONLY )); then
-    if command -v starship &>/dev/null; then
-        _nl=$'\n'
-        _esc=$'\e'
-        _sep=$''
-        _cols="$PREVIEW_COLS"
-        _tmpl_dir="$HOME/.config/starship"
-        _tmp_cfg="$tmp/starship-preview.toml"
-        printf '\n%s\n\033[1mSTARSHIP TEMPLATES\033[0m  %s (%s)\n%s\n' \
-            "$_hr" "$_cur_name" "$_cur_var" "$_hr"
-        for _t in dracula moir nerd-font pills powerline sanmue seeker sepan; do
-            _src="$_tmpl_dir/${_t}.toml"
-            [[ -f "$_src" ]] || continue
-            sed "s/{{SEP_TRANS}}/${_sep}/g" "$_src" > "$_tmp_cfg"
-            if grep -q '^\[palettes\.light\]' "$_tmp_cfg"; then
-                sed -i "s|^palette[[:space:]]*=.*|palette     = '${_cur_var}'|" "$_tmp_cfg"
-            fi
-            printf '\n\033[1;34m── %s ──\033[0m\n' "$_t"
-            _sp=$(cd "$tmp" && STARSHIP_CONFIG="$_tmp_cfg" STARSHIP_SHELL=sh starship prompt --terminal-width="$_cols")
-            printf '%s\033[49m\033[K\n' "${_sp//$_nl/${_esc}[49m${_esc}[K${_nl}}"
-        done
-    else
+_render_starship_templates() {
+    local single="${1:-}"
+    if ! command -v starship &>/dev/null; then
         if [[ -t 2 ]]; then printf '\033[0;31mERROR:\033[0m preview-theme: starship not installed\n' >&2; else printf 'ERROR: preview-theme: starship not installed\n' >&2; fi
         return 1
     fi
-    return 0
+    local _nl=$'\n' _esc=$'\e' _sep=$''
+    local _tmpl_dir="$HOME/.config/starship"
+    local _tmp_cfg="$tmp/starship-preview.toml"
+    local -a _list=(dracula moir nerd-font pills powerline sanmue seeker sepan)
+    [[ -n "$single" ]] && _list=("$single")
+
+    local _t _src _sp
+    for _t in "${_list[@]}"; do
+        _src="$_tmpl_dir/${_t}.toml"
+        [[ -f "$_src" ]] || continue
+        sed "s/{{SEP_TRANS}}/${_sep}/g" "$_src" > "$_tmp_cfg"
+        if grep -q '^\[palettes\.light\]' "$_tmp_cfg"; then
+            sed -i "s|^palette[[:space:]]*=.*|palette     = '${_cur_var}'|" "$_tmp_cfg"
+        fi
+        printf '\n\033[1;34m── %s ──\033[0m\n' "$_t"
+        _sp=$(cd "$tmp" && STARSHIP_CONFIG="$_tmp_cfg" STARSHIP_SHELL=sh starship prompt --terminal-width="$PREVIEW_COLS")
+        printf '%s\033[49m\033[K\n' "${_sp//$_nl/${_esc}[49m${_esc}[K${_nl}}"
+    done
+}
+
+_render_headless() {
+if (( TEMPLATES_ONLY )); then
+    printf '\n%s\n\033[1mSTARSHIP TEMPLATES\033[0m  %s (%s)\n%s\n' \
+        "$_hr" "$_cur_name" "$_cur_var" "$_hr"
+    _render_starship_templates "${DOTFILES_PREVIEW_TEMPLATE:-}"
+    return $?
 fi
 
 printf '\n%s\n\033[1mPALETTE\033[0m  %s (%s)  |  starship: %s\n%s\n' \
@@ -356,16 +362,7 @@ printf '\n'
 
 if command -v starship &>/dev/null; then
     printf '\n%s\n\033[1mSTARSHIP\033[0m\n%s\n' "$_hr" "$_hr"
-    _nl=$'\n'
-    _esc=$'\e'
-    _cols="$PREVIEW_COLS"
-    _st_cfg="${STARSHIP_CONFIG:-$HOME/.config/starship.toml}"
-    if [[ -n "${DOTFILES_PREVIEW_ROW:-}" && -f "$_st_cfg" ]] && grep -q '^\[palettes\.light\]' "$_st_cfg"; then
-        sed "s|^palette[[:space:]]*=.*|palette     = '${_cur_var}'|" "$_st_cfg" > "$tmp/starship-single.toml"
-        _st_cfg="$tmp/starship-single.toml"
-    fi
-    _sp=$(cd "$tmp" && STARSHIP_CONFIG="$_st_cfg" STARSHIP_SHELL=sh starship prompt --terminal-width="$_cols")
-    printf '%s\033[49m\033[K\n' "${_sp//$_nl/${_esc}[49m${_esc}[K${_nl}}"
+    _render_starship_templates "${DOTFILES_PREVIEW_TEMPLATE:-}"
 fi
 
 if command -v eza &>/dev/null; then
@@ -384,10 +381,10 @@ if command -v git &>/dev/null; then
     printf '\n%s\n\033[1mGIT DIFF (UNSTAGED PYTHON + STAGED TYPESCRIPT)\033[0m\n%s\n' "$_hr" "$_hr"
     _dcols="$PREVIEW_COLS"
     if command -v delta &>/dev/null; then
-        git -C "$tmp" diff | delta --paging=never --width="$_dcols"
+        git -C "$tmp" diff src/fib.py | delta --paging=never --width="$_dcols"
         git -C "$tmp" diff --staged src/theme.ts | delta --paging=never --width="$_dcols"
     else
-        git -C "$tmp" -c color.ui=always diff
+        git -C "$tmp" -c color.ui=always diff src/fib.py
         git -C "$tmp" -c color.ui=always diff --staged src/theme.ts
     fi
 fi
@@ -483,15 +480,15 @@ if [[ -t 0 && -t 1 ]] && { command -v yazi &>/dev/null || command -v lazygit &>/
     read -r -n 1 -p "Open interactive TUI previews (ly, lg)? [y/N] " ans
     printf '\n'
     if [[ "$ans" =~ ^[Yy]$ ]]; then
-        [[ -n "${DOTFILES_PREVIEW_ROW:-}" ]] && _emit_row_osc "$DOTFILES_PREVIEW_ROW"
+        if [[ -n "${DOTFILES_PREVIEW_ROW:-}" ]]; then
+            _emit_row_osc "$DOTFILES_PREVIEW_ROW"
+            _OSC_MODIFIED=1
+        fi
         if command -v yazi &>/dev/null; then
             yazi "$tmp/src/sample.py"
         fi
         if command -v lazygit &>/dev/null; then
             lazygit -p "$tmp"
-        fi
-        if [[ -n "${DOTFILES_PREVIEW_ROW:-}" && -f "$HOME/.config/osc-palette.sh" ]]; then
-            source "$HOME/.config/osc-palette.sh"
         fi
     fi
 fi

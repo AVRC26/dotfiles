@@ -99,7 +99,7 @@ sudo ./init-dotfiles.sh install user alice --theme "Catppuccin Mocha" --starship
 
 ## Theme system
 
-`set-theme` switches the active **[Gogh](https://github.com/Gogh-Co/Gogh)** scheme (1,279 dark & light schemes) in `< 5 ms` via pure Bash + **OSC 4/10/11/12** — zero Python required. Because every tool (Starship, Neovim, `bat`, `git-delta`, Lazygit, Yazi, `eza`, `dircolors`, `fzf`) uses static 16-color ANSI configs, switching themes updates every tool live across all open shells.
+`set-theme` switches the active **[Gogh](https://github.com/Gogh-Co/Gogh)** scheme (1,279 dark & light schemes) in `< 5 ms` via **OSC 4/10/11/12**. Because every tool (Starship, Neovim, `bat`, `git-delta`, Lazygit, Yazi, `eza`, `dircolors`, `fzf`) uses static 16-color ANSI configs, switching themes updates every tool live across all open shells.
 
 **Full reference** → **[THEMES.md](THEMES.md)** covers:
 - `set-theme` / `Set-Theme` (`--theme`, `--list`, `--search`, `--random`, `--variant`, `--starship-template`, `--preview`, `-T -p`, `--fix`/`-x`, `--update`)
@@ -110,7 +110,7 @@ sudo ./init-dotfiles.sh install user alice --theme "Catppuccin Mocha" --starship
 
 ## Development — tests
 
-Run the pure-Bash test suite (zero Python; validates shell syntax, static ANSI configs, Lua syntax, and pure-Bash `set-theme` / `get-theme` / `--preview` against isolated fixtures):
+Run the test suite (validates shell syntax, static ANSI configs, Lua syntax, and `set-theme` / `get-theme` / `--preview` against isolated fixtures):
 
 ```bash
 cd /path/to/dotfiles
