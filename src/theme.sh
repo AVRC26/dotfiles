@@ -524,7 +524,47 @@ EOF
             _dot_warn "'$name' has low-contrast ANSI slot(s) — suggested fix: $_fixes"
             _dot_info "Re-run with -x/--fix to preview or apply (e.g. set-theme -t \"$name\" -p -x)"
         fi
-        return $_prev_rc
+        if [[ -t 0 && -t 1 ]]; then
+            local _ans=''
+            read -r -n 1 -p "Apply theme '$name'? [y/N] " _ans
+            [[ -n "$_ans" ]] && printf '\n'
+            if [[ "$_ans" =~ ^[Yy]$ ]]; then
+                if (( !do_fix )) && [[ -n "$_fixes" ]]; then
+                    local _fix_ans=''
+                    read -r -n 1 -p "Apply with --fix ($_fixes)? [Y/n] " _fix_ans
+                    [[ -n "$_fix_ans" ]] && printf '\n'
+                    if [[ -z "$_fix_ans" || "$_fix_ans" =~ ^[Yy]$ ]]; then
+                        do_fix=1
+                        row="$_fixed_row"
+                        read -r -a cols <<< "$row"
+                        bg="${cols[2]}"; fg="${cols[3]}"; cur="${cols[4]}"
+                    fi
+                fi
+                if [[ -n "$template" ]]; then
+                    _dotfiles_apply_starship_template "$template" || return 1
+                    _dot_info "Starship template: $template"
+                fi
+            else
+                local _again_ans=''
+                read -r -n 1 -p "Preview another random theme? [Y/n] " _again_ans
+                [[ -n "$_again_ans" ]] && printf '\n'
+                if [[ -z "$_again_ans" || "$_again_ans" =~ ^[Yy]$ ]]; then
+                    local -a _next_args=(--random --preview)
+                    [[ -n "$variant" ]] && _next_args+=(--variant "$variant")
+                    if [[ -n "$template" ]]; then
+                        _next_args+=(--starship-template "$template")
+                    elif (( do_all_templates )); then
+                        _next_args+=(--starship-template)
+                    fi
+                    (( do_vscode )) && _next_args+=(--vscode)
+                    set-theme "${_next_args[@]}"
+                    return $?
+                fi
+                return $_prev_rc
+            fi
+        else
+            return $_prev_rc
+        fi
     fi
 
     mkdir -p "$HOME/.config"

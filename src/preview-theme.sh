@@ -22,7 +22,7 @@ _cleanup() {
     fi
 }
 trap _cleanup EXIT
-trap 'exit 130' INT
+trap '[[ -t 1 ]] && printf "\n"; exit 130' INT
 trap 'exit 143' TERM
 
 # Seed a comprehensive git repo covering every eza filetype, git status, Python/TS tokens, and multi-hunk diffs
@@ -477,9 +477,9 @@ fi
 if [[ -t 0 && -t 1 ]] && { command -v yazi &>/dev/null || command -v lazygit &>/dev/null; }; then
     printf '\n%s\n' "$_hr"
     ans=''
-    read -r -n 1 -p "Open interactive TUI previews (ly, lg)? [y/N] " ans
-    printf '\n'
-    if [[ "$ans" =~ ^[Yy]$ ]]; then
+    read -r -n 1 -p "Open interactive TUI previews (ly, lg)? [Y/n] " ans
+    [[ -n "$ans" ]] && printf '\n'
+    if [[ -z "$ans" || "$ans" =~ ^[Yy]$ ]]; then
         if [[ -n "${DOTFILES_PREVIEW_ROW:-}" ]]; then
             _emit_row_osc "$DOTFILES_PREVIEW_ROW"
             _OSC_MODIFIED=1
