@@ -231,7 +231,7 @@ style     = 'inverted'
 
 [status]
 disabled = false
-format   = '[](fg:color_seg6)[ $status:$common_meaning ](fg:color_err inverted)[](fg:color_seg6) '
+format   = '[](fg:color_err)[ $status:$common_meaning ](fg:color_err inverted)[](fg:color_err) '
 
 [jobs]
 symbol           = ''

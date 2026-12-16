@@ -26,8 +26,7 @@
     features    = theme-colors
 
 [diff]
-    tool       = vimdiff
-    colorMoved = default
+    tool = vimdiff
 
 [merge]
     tool = vimdiff

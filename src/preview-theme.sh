@@ -360,11 +360,6 @@ printf '\nBright (8-15): '
 for i in {8..15}; do printf '\033[48;5;%dm %2d  \033[0m ' "$i" "$i"; done
 printf '\n'
 
-if command -v starship &>/dev/null; then
-    printf '\n%s\n\033[1mSTARSHIP\033[0m\n%s\n' "$_hr" "$_hr"
-    _render_starship_templates "${DOTFILES_PREVIEW_TEMPLATE:-}"
-fi
-
 if command -v eza &>/dev/null; then
     printf '\n%s\n\033[1mEZA\033[0m\n%s\n' "$_hr" "$_hr"
     (cd "$tmp" && eza -la --header --group-directories-first --icons --git --color=always)
@@ -375,6 +370,11 @@ fi
 if command -v bat &>/dev/null; then
     printf '\n%s\n\033[1mBAT\033[0m\n%s\n' "$_hr" "$_hr"
     (cd "$tmp" && bat --color=always --paging=never --style=numbers,changes src/sample.py)
+fi
+
+if command -v starship &>/dev/null; then
+    printf '\n%s\n\033[1mSTARSHIP\033[0m\n%s\n' "$_hr" "$_hr"
+    _render_starship_templates "${DOTFILES_PREVIEW_TEMPLATE:-}"
 fi
 
 if command -v git &>/dev/null; then

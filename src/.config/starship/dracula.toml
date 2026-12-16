@@ -476,7 +476,7 @@ full_symbol        = "󰁹"
 charging_symbol    = "󰂄"
 discharging_symbol = "󰁽"
 empty_symbol       = "󰂎"
-format             = '[─](fg:color_seg6)[](fg:color_seg6)[ $symbol ](fg:color_seg6 inverted)[](bg:color_seg6)[ $percentage ](fg:color_seg6 inverted)[](fg:color_seg6)'
+format             = '[─](fg:color_seg6)[](fg:color_seg6)[ $symbol $percentage ](fg:color_seg6 inverted)[](fg:color_seg6)'
 disabled           = true
 
 [[battery.display]]
@@ -485,13 +485,13 @@ style     = 'inverted'
 
 [status]
 disabled = false
-format   = '[─](fg:color_seg6)[](fg:color_seg6)[ $status ](fg:color_seg6 inverted)[](bg:color_seg6)[ $common_meaning ](fg:color_seg6 inverted)[](fg:color_seg6)'
+format   = '[─](fg:color_seg6)[](fg:color_seg6)[ $status ](fg:color_seg6 inverted)[](fg:color_seg6 bg:color_err)[ $common_meaning ](fg:color_err inverted)[](fg:color_err)'
 
 [jobs]
 symbol           = ''
 number_threshold = 1
 symbol_threshold = 1
-format           = '[─](fg:color_seg6)[](fg:color_seg6)[ $symbol ](fg:color_seg6 inverted)[](bg:color_seg6)[ $number ](fg:color_seg6 inverted)[](fg:color_seg6)'
+format           = '[─](fg:color_seg6)[](fg:color_seg6)[ $symbol $number ](fg:color_seg6 inverted)[](fg:color_seg6)'
 disabled         = false
 
 

@@ -15,12 +15,11 @@ $memory_usage\
 ${custom.cpu_load}\
 [{{SEP_TRANS}}](bg:color_seg3 fg:color_seg2)\
 ${custom.disk_usage}\
-[{{SEP_TRANS}}](bg:color_seg4 fg:color_seg3)\
 $cmd_duration\
-[{{SEP_TRANS}}](fg:color_seg4)\
 $battery\
 $status\
 $jobs\
+[{{SEP_TRANS}}](fg:prev_fg)\
 $line_break\
 [](fg:color_seg0)\
 $os\
@@ -660,7 +659,7 @@ vimcmd_replace_symbol     = '[❮](bold fg:color_warn)'
 vimcmd_visual_symbol      = '[❮](bold fg:color_warn)'
 
 [cmd_duration]
-format   = '[  $duration ](fg:color_seg4 inverted)'
+format   = '[{{SEP_TRANS}}](fg:prev_fg bg:color_seg4)[  $duration ](fg:color_seg4 inverted)'
 disabled = false
 
 [shell]
@@ -705,14 +704,14 @@ style     = "bg:color_seg6"
 
 [status]
 disabled = false
-style    = "bg:color_seg6"
-format   = '[[ $status:$common_meaning ](fg:color_err bg:color_seg6)]($style)'
+style    = "fg:color_err inverted"
+format   = '[{{SEP_TRANS}}](fg:prev_fg bg:color_err)[ $status:$common_meaning ]($style)'
 
 [jobs]
 symbol           = ''
 number_threshold = 1
 symbol_threshold = 1
 disabled         = false
-style            = "bg:color_seg6"
-format           = '[[ $symbol $number ](inverted)]($style)'
+style            = "fg:color_seg6 inverted"
+format           = '[{{SEP_TRANS}}](fg:prev_fg bg:color_seg6)[ $symbol $number ]($style)'
 

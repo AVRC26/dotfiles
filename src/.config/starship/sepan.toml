@@ -34,10 +34,10 @@ $memory_usage\
 ${custom.cpu_load}\
 ${custom.disk_usage}\
 $cmd_duration\
-[](fg:color_seg4)\
 $battery\
 $status\
 $jobs\
+[](fg:prev_fg)\
 $line_break\
 [](bg:none fg:color_seg0)\
 $os\
@@ -290,7 +290,7 @@ style     = "inverted"
 # ==========status========
 
 [cmd_duration] #    
-format = '[  $duration ]($style)'
+format = '[](fg:prev_fg bg:color_seg4)[  $duration ]($style)'
 style  = 'fg:color_seg4 inverted'
 
 [character]
@@ -301,7 +301,7 @@ vimcmd_symbol  = '[❮](bold fg:color_ok)'
 
 [status]
 disabled = false
-format   = '[ $status:$common_meaning ](fg:color_err bg:color_seg6)'
+format   = '[](fg:prev_fg bg:color_err)[ $status:$common_meaning ](fg:color_err inverted)'
 
 [sudo]
 symbol   = "" #
@@ -902,8 +902,8 @@ disabled         = false
 symbol           = ''
 number_threshold = 1
 symbol_threshold = 1
-style            = "inverted"
-format           = "[ $symbol $number ]($style)"
+style            = "fg:color_seg6 inverted"
+format           = '[](fg:prev_fg bg:color_seg6)[ $symbol $number ]($style)'
 
 [memory_usage]
 disabled  = false
@@ -925,5 +925,5 @@ description = "Used % of root filesystem"
 command     = "df -h / | awk 'NR==2{print $5}'"
 symbol      = "󰋊"
 style       = "fg:color_seg3 inverted"
-format      = '[ $symbol $output ]($style)[](bg:color_seg4 fg:color_seg3)'
+format      = '[ $symbol $output ]($style)'
 when        = "true"

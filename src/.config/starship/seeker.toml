@@ -12,10 +12,10 @@ $memory_usage\
 ${custom.cpu_load}\
 ${custom.disk_usage}\
 $cmd_duration\
-[](fg:color_seg4)\
 $battery\
 $status\
 $jobs\
+[](fg:prev_fg)\
 $line_break\
 [├─](bg:none fg:color_seg0)\
 $os\
@@ -270,7 +270,7 @@ deleted     = "$count "
 typechanged = "$count "
 
 [status]
-format   = "[[ $status:$common_meaning ](fg:color_err bg:color_seg6)]($style)"
+format   = '[](fg:prev_fg bg:color_err)[ $status:$common_meaning ]($style)'
 style    = 'fg:color_err inverted'
 disabled = false
 
@@ -636,7 +636,7 @@ when        = "true"
 description = "Used % of root filesystem"
 command     = "df -h / | awk 'NR==2{print $5}'"
 symbol      = "󰋊"
-format      = "[ $symbol $output ](fg:color_seg3 inverted)[](bg:color_seg4 fg:color_seg3)"
+format      = "[ $symbol $output ](fg:color_seg3 inverted)"
 when        = "true"
 
 [time]
@@ -644,7 +644,7 @@ format   = "[](fg:color_seg6)[ $time ](fg:color_seg6 inverted)"
 disabled = false
 
 [cmd_duration]
-format             = '[  $duration ](fg:color_seg4 inverted)'
+format             = '[](fg:prev_fg bg:color_seg4)[  $duration ](fg:color_seg4 inverted)'
 min_time           = 500
 disabled           = false
 show_notifications = false
@@ -679,7 +679,7 @@ symbol           = ''
 number_threshold = 1
 symbol_threshold = 1
 disabled         = false
-format           = '[[ $symbol $number ](fg:color_seg6 inverted)]($style)'
+format           = '[](fg:prev_fg bg:color_seg6)[ $symbol $number ](fg:color_seg6 inverted)'
 
 
 [character]
