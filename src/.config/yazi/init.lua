@@ -10,8 +10,28 @@ require("vertical-layout"):setup({
 	top_pct = 30,
 })
 
+-- Detect nonerd mode from active Starship template (no env var required)
+local _is_nonerd = false
+do
+	local _h = os.getenv("HOME") or os.getenv("USERPROFILE") or ""
+	local _tf = io.open(_h .. "/.config/dotfiles-starship-template", "r")
+	if _tf then
+		local _t = (_tf:read("*l") or ""):gsub("%s+", "")
+		_tf:close()
+		_is_nonerd = (_t == "nonerd")
+	end
+end
+
 -- Inherit [filetype] row color for all icons (matches eza — preserves all Nerd Font glyphs without hardcoded rainbow colors)
 function Entity:icon()
+	if _is_nonerd then
+		if self._file.cha.is_dir then
+			return "❏ "
+		elseif self._file.cha.is_link then
+			return "↳ "
+		end
+		return "▪ "
+	end
 	local icon = th.icon and th.icon.match
 		and th.icon:match(self._file, { hovered = self._file.is_hovered })
 		or (self._file.icon and self._file:icon())
@@ -26,7 +46,21 @@ require("smart-enter"):setup({
 	open_multi = true,
 })
 
-require("repo-status"):setup({
+require("repo-status"):setup(_is_nonerd and {
+	icon = "⎇ ",
+	signs = {
+		conflicted = "!",
+		untracked  = "?",
+		stashed    = "≡",
+		modified   = "~",
+		staged     = "+",
+		renamed    = "»",
+		deleted    = "×",
+		ahead      = "↑",
+		behind     = "↓",
+		diverged   = "⇅",
+	},
+} or {
 	icon = " ",
 	signs = {
 		conflicted = "",

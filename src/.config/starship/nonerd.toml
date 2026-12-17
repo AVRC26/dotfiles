@@ -1,0 +1,439 @@
+# Starship Prompt — nonerd layout (Cockpit HUD, zero Nerd Font / PUA glyphs).
+# Split-header box frame using only standard Unicode box-drawing and monochrome symbols
+# that render cleanly in any monospace font and respect active 16-color ANSI themes.
+
+"$schema" = 'https://starship.rs/config-schema.json'
+
+format = """
+[┌─](fg:color_seg6)[\\[](fg:color_seg0)\
+$os\
+$username\
+$hostname\
+$localip\
+[ \\]](fg:color_seg0)\
+$fill\
+$memory_usage\
+[─](fg:color_seg6)\
+${custom.cpu_load}\
+[─](fg:color_seg6)\
+${custom.disk_usage}\
+[─](fg:color_seg6)\
+$time\
+[─┐ ](fg:color_seg6)\
+$line_break\
+[├─](fg:color_seg6)\
+$directory\
+$git_branch\
+$git_commit\
+$git_state\
+$git_status\
+$git_metrics\
+$c\
+$cmake\
+$cobol\
+$daml\
+$dart\
+$deno\
+$dotnet\
+$elixir\
+$elm\
+$erlang\
+$fennel\
+$golang\
+$guix_shell\
+$haskell\
+$haxe\
+$helm\
+$java\
+$julia\
+$kotlin\
+$gradle\
+$lua\
+$nim\
+$nodejs\
+$ocaml\
+$opa\
+$perl\
+$php\
+$pulumi\
+$purescript\
+$python\
+$raku\
+$rlang\
+$red\
+$ruby\
+$rust\
+$scala\
+$solidity\
+$swift\
+$terraform\
+$vlang\
+$vagrant\
+$zig\
+$buf\
+$nix_shell\
+$conda\
+$meson\
+$spack\
+$aws\
+$gcloud\
+$openstack\
+$azure\
+$crystal\
+$docker_context\
+$kubernetes\
+$fill\
+$shell\
+$sudo\
+$shlvl\
+$env_var\
+$cmd_duration\
+$status\
+$jobs\
+[─┘ ](fg:color_seg6)\
+$line_break\
+[└─](fg:color_seg6)$character"""
+
+palette = 'dark'
+
+[palettes.dark]
+color_text    = "none"
+color_surface = "none"
+color_seg0    = "red"
+color_seg1    = "yellow"
+color_seg2    = "purple"
+color_seg3    = "green"
+color_seg4    = "cyan"
+color_seg5    = "blue"
+color_seg6    = "bright-black"
+color_ok      = "green"
+color_warn    = "yellow"
+color_err     = "red"
+
+# ── Row 1 (Left): OS & Identity ───────────────────────────────────────────────
+
+[os]
+disabled = false
+format   = '[ $symbol ](fg:color_seg0 inverted bold) '
+
+[os.symbols]
+Alpine      = "ALP"
+Amazon      = "AMZ"
+Arch        = "ARC"
+CentOS      = "CNT"
+Debian      = "DEB"
+Fedora      = "FED"
+FreeBSD     = "BSD"
+Linux       = "LNX"
+Macos       = "MAC"
+Manjaro     = "MNJ"
+NixOS       = "NIX"
+OpenBSD     = "OBSD"
+Raspbian    = "RPI"
+Redhat      = "RHEL"
+Ubuntu      = "UBU"
+Windows     = "WIN"
+Unknown     = "OS"
+
+[username]
+show_always = true
+style_user  = "fg:color_text bold"
+style_root  = "fg:color_err bold"
+format      = '[$user]($style)'
+
+[hostname]
+ssh_only = false
+style    = "fg:color_text bold"
+format   = ' [≡](fg:color_seg0) [$hostname]($style)'
+
+[localip]
+ssh_only = true
+disabled = true
+format   = '([ · $localipv4](fg:color_seg6))'
+
+# ── Row 1 (Center & Right): HUD Rail, Telemetry & Clock ──────────────────────
+
+[fill]
+symbol = "─"
+style  = "fg:color_seg6"
+
+[memory_usage]
+disabled  = false
+threshold = -1
+symbol    = "▤"
+format    = '[\[](fg:color_seg1)[ $symbol ](fg:color_seg1 inverted bold)[ ${ram_pct} ](fg:color_seg1 bold)[\]](fg:color_seg1)'
+
+[custom.cpu_load]
+description = "1-minute normalized CPU load %"
+command     = "awk -v n=$(nproc) '{printf \"%.0f%%\", ($1/n)*100}' /proc/loadavg"
+symbol      = "◈"
+format      = '[\[](fg:color_seg2)[ $symbol ](fg:color_seg2 inverted bold)[ $output ](fg:color_seg2 bold)[\]](fg:color_seg2)'
+when        = "true"
+
+[custom.disk_usage]
+description = "Used % of root filesystem"
+command     = "df -h / | awk 'NR==2{print $5}'"
+symbol      = "◉"
+format      = '[\[](fg:color_seg3)[ $symbol ](fg:color_seg3 inverted bold)[ $output ](fg:color_seg3 bold)[\]](fg:color_seg3)'
+when        = "true"
+
+[time]
+disabled    = false
+time_format = "%T"
+format      = '[\[](fg:color_seg6)[ ◷ ](fg:color_seg6 inverted bold)[ $time ](fg:color_seg6 bold)[\]](fg:color_seg6)'
+
+# ── Row 2: Workspace (Directory, Git, Toolchains & Cloud) ────────────────────
+
+[directory]
+truncation_length = 0
+truncation_symbol = ""
+truncate_to_repo  = false
+home_symbol       = "~"
+read_only         = " [RO]"
+format            = '[\[](fg:color_seg1)[ ❏ ](fg:color_seg1 inverted bold)[ $path$read_only ](fg:color_seg1 bold)[\]](fg:color_seg1)'
+
+[git_branch]
+symbol = "⎇"
+format = '[─](fg:color_seg6)[\[](fg:color_seg2)[ $symbol ](fg:color_seg2 inverted bold)[ $branch ](fg:color_seg2 bold)[\]](fg:color_seg2)'
+
+[git_commit]
+tag_symbol = " #"
+format     = '[─](fg:color_seg6)[\[ ](fg:color_seg2)[$hash$tag](fg:color_seg2 bold)[ \]](fg:color_seg2)'
+
+[git_state]
+format = '[─](fg:color_seg6)[\[ ](fg:color_warn)[$state($progress_current/$progress_total)](fg:color_warn bold)[ \]](fg:color_warn)'
+
+[git_status]
+conflicted = "!${count} "
+ahead      = "↑${count} "
+behind     = "↓${count} "
+diverged   = "↑${ahead_count}↓${behind_count} "
+untracked  = "?${count} "
+stashed    = "≡${count} "
+modified   = "~${count} "
+staged     = "+${count} "
+renamed    = "»${count} "
+deleted    = "×${count} "
+format     = '([─](fg:color_seg6)[\[ ](fg:color_seg2)[$all_status$ahead_behind](fg:color_seg2 bold)[\]](fg:color_seg2))'
+
+[git_metrics]
+disabled      = false
+added_style   = "fg:color_ok bold"
+deleted_style = "fg:color_err bold"
+format        = '([─](fg:color_seg6)[\[ ](fg:color_seg3)[+$added]($added_style) [-$deleted]($deleted_style)[ \]](fg:color_seg3))'
+
+# ── Row 3: Command Execution Rail (Shell, Duration, Exit Status, Jobs) ───────
+
+[shell]
+disabled             = false
+bash_indicator       = "bash"
+zsh_indicator        = "zsh"
+fish_indicator       = "fish"
+powershell_indicator = "ps"
+pwsh_indicator       = "pwsh"
+nu_indicator         = "nu"
+unknown_indicator    = "sh"
+format               = '[\[](fg:color_seg0)[ $indicator ](fg:color_seg0 bold)[\]](fg:color_seg0)'
+
+[sudo]
+disabled = false
+symbol   = "SUDO"
+format   = '[─](fg:color_seg6)[\[](fg:color_seg0)[ $symbol ](fg:color_seg0 inverted bold)[\]](fg:color_seg0)'
+
+[shlvl]
+disabled  = false
+threshold = 2
+symbol    = "↓"
+format    = '[─](fg:color_seg6)[\[](fg:color_seg0)[ $symbol$shlvl ](fg:color_seg0 bold)[\]](fg:color_seg0)'
+
+[env_var.ENVIRONMENT]
+variable = "ENVIRONMENT"
+format   = '[─](fg:color_seg6)[\[](fg:color_seg0)[ $env_value ](fg:color_seg0 bold)[\]](fg:color_seg0)'
+
+[cmd_duration]
+min_time = 2000
+format   = '[─](fg:color_seg6)[\[](fg:color_seg4)[ ⧗ ](fg:color_seg4 inverted bold)[ $duration ](fg:color_seg4 bold)[\]](fg:color_seg4)'
+
+[status]
+disabled = false
+format   = '[─](fg:color_seg6)[\[](fg:color_err)[ ✘ ](fg:color_err inverted bold)[ $status:$common_meaning ](fg:color_err bold)[\]](fg:color_err)'
+
+[jobs]
+symbol           = "≡"
+number_threshold = 1
+symbol_threshold = 1
+format           = '[─](fg:color_seg6)[\[](fg:color_seg6)[ $symbol ](fg:color_seg6 inverted bold)[ $number ](fg:color_seg6 bold)[\]](fg:color_seg6)'
+
+[battery]
+disabled = true
+
+[character]
+success_symbol = '[❯](fg:color_ok bold) '
+error_symbol   = '[❯](fg:color_err bold) '
+vimcmd_symbol  = '[❮](fg:color_ok bold) '
+
+# ── Toolchains, languages & cloud (pure monochrome Unicode) ───────────────────
+
+[aws]
+format = '  [◆ aws:$profile($region)](fg:color_seg5 bold)'
+
+[azure]
+disabled = true
+format   = '  [◆ az:$subscription](fg:color_seg5 bold)'
+
+[buf]
+format = '  [◇ buf $version](fg:color_seg5 bold)'
+
+[c]
+format = '  [◇ c $version](fg:color_seg5 bold)'
+
+[cmake]
+format = '  [◇ cmake $version](fg:color_seg5 bold)'
+
+[cobol]
+format = '  [◇ cobol $version](fg:color_seg5 bold)'
+
+[conda]
+format = '  [◇ conda:$environment](fg:color_seg5 bold)'
+
+[crystal]
+format = '  [◇ cr $version](fg:color_seg5 bold)'
+
+[daml]
+format = '  [◇ daml $version](fg:color_seg5 bold)'
+
+[dart]
+format = '  [◇ dart $version](fg:color_seg5 bold)'
+
+[deno]
+format = '  [◇ deno $version](fg:color_seg5 bold)'
+
+[docker_context]
+format = '  [◆ dkr:$context](fg:color_seg5 bold)'
+
+[dotnet]
+format = '  [◇ .net $version](fg:color_seg5 bold)'
+
+[elixir]
+format = '  [◇ ex $version](fg:color_seg5 bold)'
+
+[elm]
+format = '  [◇ elm $version](fg:color_seg5 bold)'
+
+[erlang]
+format = '  [◇ erl $version](fg:color_seg5 bold)'
+
+[fennel]
+format = '  [◇ fnl $version](fg:color_seg5 bold)'
+
+[gcloud]
+format = '  [◆ gcp:$account($project)](fg:color_seg5 bold)'
+
+[golang]
+format = '  [◇ go $version](fg:color_seg5 bold)'
+
+[gradle]
+format = '  [◇ gradle $version](fg:color_seg5 bold)'
+
+[guix_shell]
+format = '  [◇ guix](fg:color_seg5 bold)'
+
+[haskell]
+format = '  [λ hs $version](fg:color_seg5 bold)'
+
+[haxe]
+format = '  [◇ hx $version](fg:color_seg5 bold)'
+
+[helm]
+format = '  [◆ helm $version](fg:color_seg5 bold)'
+
+[java]
+format = '  [◇ java $version](fg:color_seg5 bold)'
+
+[julia]
+format = '  [◇ jl $version](fg:color_seg5 bold)'
+
+[kotlin]
+format = '  [◇ kt $version](fg:color_seg5 bold)'
+
+[kubernetes]
+disabled = false
+format   = '  [◆ k8s:$context($namespace)](fg:color_seg5 bold)'
+
+[lua]
+format = '  [◇ lua $version](fg:color_seg5 bold)'
+
+[meson]
+format = '  [◇ meson:$project](fg:color_seg5 bold)'
+
+[nim]
+format = '  [◇ nim $version](fg:color_seg5 bold)'
+
+[nix_shell]
+format = '  [◇ nix:$name](fg:color_seg5 bold)'
+
+[nodejs]
+format = '  [◇ node $version](fg:color_seg5 bold)'
+
+[ocaml]
+format = '  [◇ ml $version](fg:color_seg5 bold)'
+
+[opa]
+format = '  [◇ opa $version](fg:color_seg5 bold)'
+
+[openstack]
+format = '  [◆ os:$cloud](fg:color_seg5 bold)'
+
+[perl]
+format = '  [◇ pl $version](fg:color_seg5 bold)'
+
+[php]
+format = '  [◇ php $version](fg:color_seg5 bold)'
+
+[pulumi]
+format = '  [◆ pulumi:$stack](fg:color_seg5 bold)'
+
+[purescript]
+format = '  [◇ purs $version](fg:color_seg5 bold)'
+
+[python]
+format = '  [◇ py $version($virtualenv)](fg:color_seg5 bold)'
+
+[raku]
+format = '  [◇ raku $version](fg:color_seg5 bold)'
+
+[red]
+format = '  [◇ red $version](fg:color_seg5 bold)'
+
+[rlang]
+format = '  [◇ R $version](fg:color_seg5 bold)'
+
+[ruby]
+format = '  [◇ rb $version](fg:color_seg5 bold)'
+
+[rust]
+format = '  [◇ rs $version](fg:color_seg5 bold)'
+
+[scala]
+format = '  [◇ scala $version](fg:color_seg5 bold)'
+
+[solidity]
+format = '  [◇ sol $version](fg:color_seg5 bold)'
+
+[spack]
+format = '  [◇ spack:$environment](fg:color_seg5 bold)'
+
+[swift]
+format = '  [◇ swift $version](fg:color_seg5 bold)'
+
+[terraform]
+format = '  [◆ tf:$workspace](fg:color_seg5 bold)'
+
+[vagrant]
+format = '  [◆ vagrant $version](fg:color_seg5 bold)'
+
+[vlang]
+format = '  [◇ v $version](fg:color_seg5 bold)'
+
+[zig]
+format = '  [◇ zig $version](fg:color_seg5 bold)'

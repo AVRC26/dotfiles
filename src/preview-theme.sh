@@ -304,7 +304,7 @@ _render_starship_templates() {
     local _nl=$'\n' _esc=$'\e' _sep=$''
     local _tmpl_dir="$HOME/.config/starship"
     local _tmp_cfg="$tmp/starship-preview.toml"
-    local -a _list=(dracula moir nerd-font pills powerline sanmue seeker sepan)
+    local -a _list=(dracula moir nerd-font nonerd pills powerline sanmue seeker sepan)
     [[ -n "$single" ]] && _list=("$single")
 
     local _t _src _sp

@@ -84,7 +84,8 @@ assert_ok "bash -n dotfiles-bootstrap.sh" bash -n "$REPO_ROOT/dotfiles-bootstrap
 
 printf '\n==> 2. Static 16-color ANSI configs\n'
 starship_count=$(find "$SRC_DIR/.config/starship" -maxdepth 1 -name '*.toml' | wc -l)
-assert_ok "8 Starship templates present" test "$starship_count" -eq 8
+assert_ok "9 Starship templates present" test "$starship_count" -eq 9
+assert_ok "nonerd.toml has zero Nerd Font PUA glyphs" bash -c '! python3 -c "import sys; s=open(\"src/.config/starship/nonerd.toml\").read(); sys.exit(0 if any((0xE000<=ord(c)<=0xF8FF) or (0xF0000<=ord(c)<=0xFFFFD) for c in s) else 1)"'
 assert_ok "Starship templates have no COLOR_* placeholders" bash -c "! grep -q '{{COLOR_' '$SRC_DIR/.config/starship/'*.toml"
 assert_ok "Starship templates define [palettes.*]" bash -c "for f in '$SRC_DIR/.config/starship/'*.toml; do grep -q '^\[palettes\.' \"\$f\" || exit 1; done"
 if command -v starship &>/dev/null; then
@@ -213,7 +214,7 @@ paris_fix=$(run_in_bashrc 'set-theme -t "Paris" -x' 2>&1)
 paris_fix_rc=$?
 assert_ok "Paris works natively without --fix (exits non-zero)" test "$paris_fix_rc" -ne 0
 
-printf '\n==> 7. VS Code --vscode (-vs) sync\n'
+printf '\n==> 7. VS Code --vscode (-V) sync\n'
 if command -v jq &>/dev/null || command -v node &>/dev/null; then
     vs_file="$TMP_HOME/vscode-settings.json"
     cat > "$vs_file" <<'EOF'
@@ -224,10 +225,10 @@ if command -v jq &>/dev/null || command -v node &>/dev/null; then
   "homepage": "https://example.com/a//b",
 }
 EOF
-    vs_out=$(DOTFILES_VSCODE_SETTINGS="$vs_file" run_in_bashrc 'set-theme -t "Catppuccin Latte" -vs' 2>&1)
+    vs_out=$(DOTFILES_VSCODE_SETTINGS="$vs_file" run_in_bashrc 'set-theme -t "Catppuccin Latte" -V' 2>&1)
     vs_rc=$?
-    assert_ok "set-theme -t NAME -vs handles JSONC comments & trailing commas" test "$vs_rc" -eq 0
-    assert_contains "-vs reports VS Code update" "$vs_out" "Updated VS Code theme: Catppuccin Latte"
+    assert_ok "set-theme -t NAME -V handles JSONC comments & trailing commas" test "$vs_rc" -eq 0
+    assert_contains "-V reports VS Code update" "$vs_out" "Updated VS Code theme: Catppuccin Latte"
     vs_txt=$(<"$vs_file")
     assert_contains "-vs preserves existing VS Code settings" "$vs_txt" '"editor.fontSize": 14'
     assert_contains "-vs preserves URLs with // inside strings" "$vs_txt" 'https://example.com/a//b'

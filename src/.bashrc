@@ -43,9 +43,17 @@ fi
 # ── General aliases ──────────────────────────────────────
 alias l='ls -l'
 if command -v eza &>/dev/null; then
-    alias ll='eza -la --icons=auto --git --git-repos --group-directories-first'
-    alias la='eza -a --icons=auto --git --group-directories-first'
-    alias lt='eza --tree --level=2 --icons=auto --git --group-directories-first'
+    unalias ll la lt 2>/dev/null || true
+    _eza_icon_flag() {
+        if [[ -f "$HOME/.config/dotfiles-starship-template" && "$(<"$HOME/.config/dotfiles-starship-template")" == "nonerd" ]]; then
+            printf '%s' '--classify=auto'
+        else
+            printf '%s' '--icons=auto'
+        fi
+    }
+    function ll { eza -la "$(_eza_icon_flag)" --git --git-repos --group-directories-first "$@"; }
+    function la { eza -a "$(_eza_icon_flag)" --git --group-directories-first "$@"; }
+    function lt { eza --tree --level=2 "$(_eza_icon_flag)" --git --group-directories-first "$@"; }
 else
     alias ll='ls -lart'
 fi

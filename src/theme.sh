@@ -101,6 +101,16 @@ _dotfiles_apply_starship_template() {
     ' "$out_toml" > "$yazi_toml"
 
     _dotfiles_sync_starship_variant "${DOTFILES_THEME_VARIANT:-dark}"
+
+    # Sync Lazygit Nerd Font setting with Starship template (nonerd -> "", others -> "3")
+    local lg_cfg="$HOME/.config/lazygit/config.yml"
+    if [[ -f "$lg_cfg" ]]; then
+        if [[ "$tmpl" == "nonerd" ]]; then
+            sed -i 's|^\([[:space:]]*nerdFontsVersion:[[:space:]]*\).*|\1""|' "$lg_cfg"
+        else
+            sed -i 's|^\([[:space:]]*nerdFontsVersion:[[:space:]]*\).*|\1"3"|' "$lg_cfg"
+        fi
+    fi
 }
 
 _dotfiles_sync_starship_variant() {
@@ -320,7 +330,7 @@ set-theme() {
             --update|-u)            do_update=1;   shift ;;
             --preview|-p)           do_preview=1;  shift ;;
             --fix|-x)               do_fix=1;      shift ;;
-            --vscode|-vs)           do_vscode=1;   shift ;;
+            --vscode|-V)            do_vscode=1;   shift ;;
             --help|-h)              do_help=1;     shift ;;
             --*)  _dot_err "set-theme: unknown option '$1'"; return 1 ;;
             *)  [[ -z "$theme" ]] && { theme="$1"; shift; continue; }
@@ -332,64 +342,28 @@ set-theme() {
         cat <<'EOF'
 Usage: set-theme [OPTIONS]
   --theme, -t NAME             Apply Gogh theme by name (case/slug-insensitive)
-  --starship-template, -T [NAME] Switch Starship layout (dracula|moir|nerd-font|pills|powerline|sanmue|seeker|sepan); omit NAME with -p to preview all 8
+  --starship-template, -T [NAME] Switch Starship layout (dracula|moir|nerd-font|nonerd|pills|powerline|sanmue|seeker|sepan); omit NAME with -p to preview all 9
   --preview, -p                Preview active theme, or temporarily preview -t/-r/-T without saving (+ optional ly/lg)
   --fix, -x                    Apply suggested within-theme ANSI slot copies for broken Gogh themes (works with -p)
-  --vscode, -vs                Sync active (or newly applied) Gogh theme into VS Code settings.json
+  --vscode, -V                 Sync active (or newly applied) Gogh theme into VS Code settings.json
   --list, -l                   List Gogh themes with 16-color swatch strips
   --search, -s QUERY           Filter Gogh themes by substring
   --random, -r                 Apply a random Gogh theme
   --variant, -v dark|light     Filter --list / --search / --random by variant
   --update, -u                 Refresh ~/.config/gogh-themes.tsv from upstream Gogh
 EOF
-        local _classic_groups="Ayu:Ayu Dark|Ayu Mirage|Ayu Light;Catppuccin:Catppuccin Mocha|Catppuccin Macchiato|Catppuccin Frappe|Catppuccin Latte;Flexoki:Flexoki Dark|Flexoki Light;Gruvbox:Gruvbox Dark|Gruvbox Light;Kanagawa:Kanagawa Wave|Kanagawa Dragon|Kanagawa Lotus;Monokai Pro:Monokai Pro|Monokai Pro Machine|Monokai Pro Octagon|Monokai Pro Ristretto|Monokai Pro Spectrum|Monokai Pro Light;One Dark:One Dark|One Dark Pro|One Light;Tokyo Night:Tokyo Night Dark|Tokyo Night Terminal Storm|Tokyo Night Light"
-        printf '\nClassic themes (exact Gogh names — top: ANSI 0-7, bottom: ANSI 8-15 + cursor):\n'
-        if [[ -f "$tsv" ]]; then
-            awk -F'|' -v groups="$_classic_groups" '
-                function hex2dec(s,    i, c, n) {
-                    s = tolower(s); n = 0
-                    for (i = 1; i <= length(s); i++) {
-                        c = index("0123456789abcdef", substr(s, i, 1)) - 1
-                        n = n * 16 + (c < 0 ? 0 : c)
-                    }
-                    return n
-                }
-                function hexrgb(h) {
-                    return hex2dec(substr(h, 2, 2)) ";" hex2dec(substr(h, 4, 2)) ";" hex2dec(substr(h, 6, 2))
-                }
-                { rows[$1] = $0 }
-                END {
-                    ng = split(groups, grp, ";")
-                    for (g = 1; g <= ng; g++) {
-                        split(grp[g], kv, ":")
-                        printf "  %s:\n", kv[1]
-                        nt = split(kv[2], names, "|")
-                        for (k = 1; k <= nt; k++) {
-                            if (names[k] in rows) {
-                                split(rows[names[k]], cols, "|")
-                                printf "    \033[48;2;%sm \033[38;2;%sm%-28s\033[0m \033[2m%-5s\033[0m ", hexrgb(cols[3]), hexrgb(cols[4]), cols[1], cols[2]
-                                for (i = 6; i <= 13; i++) printf "\033[38;2;%sm██\033[0m", hexrgb(cols[i])
-                                printf "\n    \033[48;2;%sm \033[38;2;%sm█ \033[38;2;%sm%-26s\033[0m       ", hexrgb(cols[3]), hexrgb(cols[5]), hexrgb(cols[4]), "cursor"
-                                for (i = 14; i <= 21; i++) printf "\033[38;2;%sm██\033[0m", hexrgb(cols[i])
-                                printf "\n"
-                            } else {
-                                printf "    %s\n", names[k]
-                            }
-                        }
-                    }
-                }
-            ' "$tsv"
-        else
-            awk -v groups="$_classic_groups" 'BEGIN {
-                ng = split(groups, grp, ";")
-                for (g = 1; g <= ng; g++) {
-                    split(grp[g], kv, ":")
-                    printf "  %s:\n", kv[1]
-                    nt = split(kv[2], names, "|")
-                    for (k = 1; k <= nt; k++) printf "    %s\n", names[k]
-                }
-            }'
-        fi
+        cat <<'EOF'
+
+Classic themes (exact Gogh names):
+  Ayu           Ayu Dark, Ayu Mirage, Ayu Light
+  Catppuccin    Catppuccin Mocha, Catppuccin Macchiato, Catppuccin Frappe, Catppuccin Latte
+  Flexoki       Flexoki Dark, Flexoki Light
+  Gruvbox       Gruvbox Dark, Gruvbox Light
+  Kanagawa      Kanagawa Wave, Kanagawa Dragon, Kanagawa Lotus
+  Monokai Pro   Monokai Pro, Monokai Pro Machine, Monokai Pro Octagon, Monokai Pro Ristretto, Monokai Pro Spectrum, Monokai Pro Light
+  One Dark      One Dark, One Dark Pro, One Light
+  Tokyo Night   Tokyo Night Dark, Tokyo Night Terminal Storm, Tokyo Night Light
+EOF
         return 0
     fi
 
@@ -418,7 +392,7 @@ EOF
     fi
 
     if (( do_all_templates && !do_preview )); then
-        _dot_err "set-theme: --starship-template requires a template name (or pass -p to preview all 8)"
+        _dot_err "set-theme: --starship-template requires a template name (or pass -p to preview all 9)"
         return 1
     fi
 

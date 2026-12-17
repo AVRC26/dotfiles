@@ -143,21 +143,51 @@ require("lazy").setup({
         strict      = true,
       })
 
+      local _is_nonerd = false
+      do
+        local _tf = io.open((os.getenv("HOME") or "") .. "/.config/dotfiles-starship-template", "r")
+        if _tf then
+          _is_nonerd = ((_tf:read("*l") or ""):gsub("%s+", "") == "nonerd")
+          _tf:close()
+        end
+      end
+
       require("nvim-tree").setup({
         renderer = {
           group_empty   = true,
           highlight_git = true,
           icons = {
             show = {
-              file         = true,
+              file         = not _is_nonerd,
               folder       = true,
               folder_arrow = true,
               git          = true,
             },
-            -- No explicit glyphs block — nvim-tree uses its built-in defaults
-            -- which share the same Nerd Font codepoint table as nvim-web-devicons.
-            -- Override only git status with plain Unicode (renders everywhere).
-            glyphs = {
+            -- Override git status with plain Unicode; when nonerd template is active,
+            -- also replace folder/arrow glyphs with monochrome Unicode (zero PUA).
+            glyphs = _is_nonerd and {
+              default = "▪",
+              symlink = "↳",
+              folder = {
+                arrow_closed = "▸",
+                arrow_open   = "▾",
+                default      = "❏",
+                open         = "▫",
+                empty        = "▫",
+                empty_open   = "▫",
+                symlink      = "↳",
+                symlink_open = "↳",
+              },
+              git = {
+                unstaged  = "✗",
+                staged    = "✓",
+                unmerged  = "⚠",
+                renamed   = "➜",
+                untracked = "★",
+                deleted   = "✘",
+                ignored   = "◌",
+              },
+            } or {
               git = {
                 unstaged  = "✗",
                 staged    = "✓",
@@ -179,10 +209,18 @@ require("lazy").setup({
     version = "*",
     dependencies = { "nvim-tree/nvim-web-devicons" },
     config = function()
+      local _is_nonerd = false
+      do
+        local _tf = io.open((os.getenv("HOME") or "") .. "/.config/dotfiles-starship-template", "r")
+        if _tf then
+          _is_nonerd = ((_tf:read("*l") or ""):gsub("%s+", "") == "nonerd")
+          _tf:close()
+        end
+      end
       require("bufferline").setup({
         options = {
           diagnostics         = false,
-          show_buffer_icons   = true,   -- file-type icons from nvim-web-devicons
+          show_buffer_icons   = not _is_nonerd,   -- file-type icons from nvim-web-devicons
           show_buffer_close_icons = false,
           show_close_icon     = false,
           offsets = {{
@@ -347,24 +385,32 @@ require("lazy").setup({
           c = { fg = 8, bg = "NONE" },
         },
       }
+      local _is_nonerd = false
+      do
+        local _tf = io.open((os.getenv("HOME") or "") .. "/.config/dotfiles-starship-template", "r")
+        if _tf then
+          _is_nonerd = ((_tf:read("*l") or ""):gsub("%s+", "") == "nonerd")
+          _tf:close()
+        end
+      end
       require("lualine").setup({
         options = {
           theme                = ansi_lualine,
-          icons_enabled        = true,
-          -- Classic powerline glyphs (codepoints E0B0-E0B3) are in every
-          -- Nerd Font version so these render reliably across all terminals.
-          section_separators   = { left = "", right = "" },
-          component_separators = { left = "", right = "" },
+          icons_enabled        = not _is_nonerd,
+          section_separators   = _is_nonerd and { left = "", right = "" } or { left = "", right = "" },
+          component_separators = _is_nonerd and { left = "│", right = "│" } or { left = "", right = "" },
         },
         sections = {
           lualine_a = { "mode" },
           lualine_b = {
-            { "branch", icon = "" },
+            { "branch", icon = _is_nonerd and "⎇" or "" },
             { "diff",
-              symbols = { added = " ", modified = " ", removed = " " },
+              symbols = _is_nonerd
+                and { added = "+", modified = "~", removed = "-" }
+                or  { added = " ", modified = " ", removed = " " },
             },
           },
-          lualine_c = { { "filename", symbols = { modified = " ●", readonly = " ", unnamed = "[No Name]" } } },
+          lualine_c = { { "filename", symbols = { modified = " ●", readonly = _is_nonerd and " [RO]" or " ", unnamed = "[No Name]" } } },
           lualine_x = { { "filetype", icon_only = false } },
           lualine_y = { "progress" },
           lualine_z = { "location" },
