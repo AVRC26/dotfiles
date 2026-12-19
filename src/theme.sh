@@ -277,7 +277,7 @@ _dotfiles_apply_vscode_theme() {
 
     if command -v jq &>/dev/null; then
         if [[ -s "$tmp_clean" ]]; then
-            if ! jq -s '.[0] * .[1]' "$tmp_clean" <(printf '%s\n' "$rendered") > "$tmp_out"; then
+            if ! jq -s '.[0] + .[1]' "$tmp_clean" <(printf '%s\n' "$rendered") > "$tmp_out"; then
                 rm -f "$tmp_out" "$tmp_clean"
                 _dot_err "set-theme: failed to merge VS Code settings.json via jq"
                 return 1

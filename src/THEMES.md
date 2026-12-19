@@ -40,11 +40,11 @@ set-theme --theme "Monokai Pro"                 # apply by exact name or slug (m
 set-theme --search gruvbox                      # live 16-color swatch search
 set-theme --list --variant dark                 # browse dark schemes
 set-theme --random --variant light              # apply a random light scheme
-set-theme --starship-template sanmue            # switch Starship layout (dracula|moir|nerd-font|pills|powerline|sanmue|seeker|sepan)
+set-theme --starship-template sanmue            # switch Starship layout (dracula|moir|nerd-font|nonerd|pills|powerline|sanmue|seeker|sepan)
 set-theme --preview                             # headless preview of active theme (+ single-key y/N for ly/lg)
 set-theme -t "Catppuccin Latte" -p              # temporary preview (sticks in scrollback via RGB lookup; active theme unchanged)
 set-theme -r -p                                 # temporary preview of a random theme
-set-theme -T -p                                 # preview all 8 Starship templates on active theme (-t NAME -T -p for another theme)
+set-theme -T -p                                 # preview all 9 Starship templates on active theme (-t NAME -T -p for another theme)
 set-theme -t "Minimal Kiwi Theme" -p -x         # preview/apply within-theme ANSI slot copies for broken Gogh themes (-x/--fix)
 set-theme -t "Catppuccin Latte" -V              # also sync theme into VS Code settings.json (--vscode / -V; works standalone too)
 set-theme --update                              # refresh ~/.config/gogh-themes.tsv from upstream Gogh
@@ -112,6 +112,8 @@ Static 16-Color ANSI Configs (Starship · Neovim · bat & delta · Lazygit · Ya
   - All 6 colored-pill templates (`dracula`, `moir`, `pills`, `powerline`, `seeker`, `sepan`) draw colored/clock pill text with `fg:color_segX inverted` (Starship's keyword is `inverted`, **not** `reversed` — `reversed` is silently ignored). The terminal swaps `fg` with its own `BG` (`OSC 11`), guaranteeing readable light text on light themes and dark text on dark themes even when all 16 ANSI slots are dark (`Tokyo Night Light`, `Kanagawa Lotus`).
   - `ubuntu instance-dev` uses `color_surface = "none"` / `color_text = "none"` (bare terminal `FG` on `BG`), eliminating `bg:0 + fg:7` breakages (`Paris`, `Tokyo Night Light`, `Kanagawa Lotus`, `Gruvbox Light`) without `-x`. `sanmue` keeps its rounded/arrow pill caps (`color_bg = "black"` on dark, `color_bg = "white"` on light).
   - `color_seg6` (icon bubbles in `dracula`, clock pills, box connectors) uses `"bright-black"` (ANSI `8`, medium grey) with `fg:color_seg6 inverted` (`BG` text on grey pill) and standard `fg:color_seg4 bg:color_seg6` transitions — zero seams and consistent across dark, light, and inverted light themes (`Measured Light`, `Atelier Cave Light`, `Gruvbox Light`).
+- **`nonerd` template (no Nerd Font glyphs):** Bracketed 3-row HUD built only from box-drawing and monochrome Unicode (`▤ ◈ ◉ ◷ ⧗ ✘ ≡ ⎇ ❏`); a test asserts zero Private Use Area codepoints. Row 1 and Row 2 must measure the same columns: avoid width-2 glyphs (`☰`) and escaped `\$` in `[shell]` (Starship counts the backslash), and keep a 1-column right margin so the closing `┐`/`┘` is not erased by `\e[K`.
+- **Icon fallback follows the template:** `set-theme -T nonerd` (read from `~/.config/dotfiles-starship-template`, no env var) switches `ll`/`la`/`lt` to `--classify` instead of `--icons`, sets Lazygit `nerdFontsVersion: ""` (`"3"` for every other template), and makes Yazi and Neovim (`nvim-tree`, `bufferline`, `lualine`) use Unicode instead of Nerd Font icons. Over SSH the remote host cannot detect the local terminal font, so this is opt-in.
 - **Automatic variant sync:** `_dotfiles_sync_starship_variant()` updates `palette = 'dark'|'light'` in `~/.config/starship.toml` and `~/.config/yazi/starship.toml` whenever `[palettes.light]` is present.
 - **Yazi 1-line header:** `_dotfiles_apply_starship_template()` derives `~/.config/yazi/starship.toml` (Row 2 only, `$fill` → `" "`, `add_newline = false`) in pure `awk`.
 - **BCE scroll streak fix:** `_fix_prompt_streak` in `src/.bashrc` injects `\e[49m\e[K` **before** each `\n` in `PS1` (never after `\n`, which breaks readline cursor-width tracking). On Windows Terminal (`WT_SESSION`), `\e[?117h` disables BCE during prompt draw.
@@ -137,6 +139,19 @@ Static 16-Color ANSI Configs (Starship · Neovim · bat & delta · Lazygit · Ya
 ### `eza` & `dircolors` (`eza/theme.yml` + `dircolors`)
 - **Header underline:** `eza` merges `theme.yml` over built-in defaults (`is_underline: true` on `header`); omitting `is_underline` leaves underlines on, so `header` explicitly sets `is_underline: false`.
 - **Broken symlinks:** `eza` overlays `LS_COLORS` from `~/.dircolors` onto `broken_symlink`/`broken_path_overlay`; `ORPHAN` and `MISSING` are set to `01;31` (bold red, no background) instead of `05;30;45` (blinking magenta bg).
+
+### VS Code (`src/.config/vscode/theme-template.json` + `set-theme -V`)
+- **Role placeholders, no hex:** The template uses `{{BG}}`, `{{FG}}`, `{{CURSOR}}`, `{{BORDER}}`, `{{C0}}`–`{{C15}}`; `set-theme -V` substitutes the active Gogh palette and merges only `workbench.colorTheme`, `workbench.colorCustomizations`, and `editor.tokenColorCustomizations` into `settings.json` (JSONC comments/trailing commas are stripped first). Do not hand-edit those keys in `settings.json`.
+- **Top-level replace, not deep merge:** The merge uses `jq '.[0] + .[1]'`. A deep merge (`*`) leaves stale keys from the previous theme in `workbench.colorCustomizations` (e.g. a light-theme background surviving a switch to dark).
+- **Translucent selections:** 8-digit hex is supported (`{{C4}}40` ≈ 25%, `{{C4}}25`, `{{C4}}20`). Opaque `C7`/`C8` selection backgrounds hide muted text. Active selection = `{{C4}}40`, inactive/hover = `{{C4}}25`/`{{C4}}20`, find match = `{{C3}}45`/`{{C3}}25`, all with `{{FG}}` foreground.
+- **Surface coverage:** `input.*`, `dropdown.*`, `checkbox.*`, `button.*` (incl. `button.secondary*` for notification buttons), `settings.*Input/Dropdown/Checkbox*`, `quickInput*`, `keybindingLabel.*`, `menu.*`/`menubar.*`, `editorWidget.*`, `editorHoverWidget.*`, `notifications.*`, `sideBarSectionHeader.*`, `editorGroup.emptyBackground`, `statusBarItem.*Hover/Active/Prominent/Remote*`, `textCodeBlock`/`textPreformat`/`textBlockQuote`, `terminal.selectionBackground`, `terminalStickyScroll*`.
+- **Terminal sticky-scroll hover:** `terminalStickyScrollHover.background` is `{{BG}}`; a translucent accent makes the hovered command text unreadable.
+- **Tab strip needs a restart:** The Modern UI connected-tab strip reads `--modern-ui-connected-tab-strip-background` (falls back to `editorGroupHeader.tabsBackground`). A full VS Code restart applies `tabsBackground`/`tab.activeBorder`; reloading the window does not.
+- **Not themable:** Text selection inside the Antigravity chat webview uses Chromium's `::selection` and ignores `workbench.colorCustomizations`.
+- **Semantic highlighting needs a language server:** Classes, modules, methods, and properties are colored through `editor.semanticTokenColorCustomizations` only when Pylance (or another LSP) emits semantic tokens. Without it, TextMate sees `source.python` only and cannot tell `NewRelicBase` from a plain identifier. Verify with `Developer: Inspect Editor Tokens and Scopes` (`semantic token type` must be present).
+- **Semantic rules mirror Neovim:** class/type/interface/enum `{{C11}}` bold, namespace/module `{{C3}}`, function `{{C4}}` bold, method `{{C12}}`, property/decorator and `variable.classMember` `{{C13}}`, parameter `{{C14}}` italic, `self`/`cls` `{{C1}}` italic, constants `{{C9}}`. Plain `variable` is `{{FG}}` so locals do not inherit the default theme's light blue and blur into parameters. `variable.readonly` is limited to `.defaultLibrary` so TypeScript `const` locals stay `{{FG}}`.
+- **Class attributes on Python:** Pylance reports `Model.attr` as `variable` + `classMember`, which the plain `variable` rule would override; the `variable.classMember` rule and the `meta.attribute.python` TextMate scope keep them `{{C13}}`.
+- **Debugging a token:** `Developer: Inspect Editor Tokens and Scopes` shows the winning rule; `Developer: Toggle Developer Tools` → inspect an element to find the exact `--vscode-*` variable for a surface.
 
 ### Shell, Preview & Upstream Gogh Caveats
 - **Portable `awk`:** Never use GNU-awk-only `strtonum("0x...")` — all scripts use a portable POSIX `hex2dec()` helper.
