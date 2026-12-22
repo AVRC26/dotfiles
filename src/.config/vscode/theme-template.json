@@ -149,7 +149,7 @@
     "textBlockQuote.background": "{{C4}}15",
     "textBlockQuote.border": "{{C4}}",
     "textPreformat.background": "{{C4}}20",
-    "textPreformat.foreground": "{{FG}}",
+    "textPreformat.foreground": "{{C3}}",
     "terminal.background": "{{BG}}",
     "terminal.foreground": "{{FG}}",
     "terminal.selectionBackground": "{{C4}}40",
