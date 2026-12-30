@@ -348,7 +348,8 @@ install_ripgrep() {
     if [ "$(echo "$current" | cut -d. -f1)" -lt 14 ] 2>/dev/null; then
         local ver
         ver=$(curl -sSfL https://api.github.com/repos/BurntSushi/ripgrep/releases/latest \
-            | grep -oP '"tag_name": "\K[^"]+')
+            | grep -oP '"tag_name":\s*"\K[^"]+' | head -1 || echo "")
+        [ -z "$ver" ] && { log_warn "Could not resolve ripgrep version — skipping."; return 0; }
         curl -sSfL "https://github.com/BurntSushi/ripgrep/releases/download/${ver}/ripgrep-${ver}-${ARCH_RG}.tar.gz" \
             | tar -xz -C /tmp
         mv "/tmp/ripgrep-${ver}-${ARCH_RG}/rg" "$dest_bin/rg"
@@ -387,7 +388,8 @@ install_fzf() {
     if [ "$(echo "$current" | cut -d. -f2)" -lt 48 ] 2>/dev/null; then
         local tag ver
         tag=$(curl -sSfL https://api.github.com/repos/junegunn/fzf/releases/latest \
-            | grep -oP '"tag_name": "\K[^"]+')
+            | grep -oP '"tag_name":\s*"\K[^"]+' | head -1 || echo "")
+        [ -z "$tag" ] && { log_warn "Could not resolve fzf version — skipping."; return 0; }
         ver="${tag#v}"
         curl -sSfL "https://github.com/junegunn/fzf/releases/download/${tag}/fzf-${ver}-linux_${ARCH_FZF}.tar.gz" \
             | tar -xz -C "$dest_bin"
