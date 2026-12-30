@@ -113,6 +113,21 @@ EXEC   01;32
 .json  0;33
 .ts    0;33
 .tsx   0;33
+.jsx   0;33
+.mjs   0;33
+.cjs   0;33
+.mts   0;33
+.cts   0;33
+.vue   0;33
+.svelte 0;33
+.astro 0;33
+.scss  0;33
+.sass  0;33
+.less  0;33
+.graphql 0;33
+.gql   0;33
+.proto 0;33
+.prisma 0;33
 .lua   0;33
 .go    0;33
 .rs    0;33
@@ -142,34 +157,48 @@ EXEC   01;32
 .v     0;33
 .ipynb 0;33
 
-# ── Text & config ─────────────────────────────────────────────
-.txt   0;00
-.org   0;00
-.md    0;00
-.mkd   0;00
-.yaml  0;00
-.yml   0;00
-.toml  0;00
-.tf    0;00
-.tfvars 0;00
-.k8s.yaml 0;00
+# ── Text, docs & markdown ─────────────────────────────────────
+.txt   0;96
+.org   0;96
+.md    0;96
+.mkd   0;96
+.mdx   0;96
+.rst   0;96
+.pub   0;96
+*LICENSE   0;96
+*CHANGELOG 0;96
+*CHANGELOG.md 0;96
 
-.ini      0;00
-.conf     0;00
-.cfg      0;00
-.config   0;00
-.properties 0;00
-.editorconfig 0;00
-.gitignore    0;00
-.gitattributes 0;00
-.gitmodules   0;00
-.dockerignore 0;00
-.npmrc        0;00
-.yarnrc       0;00
+# ── Config & IaC ──────────────────────────────────────────────
+.yaml         0;35
+.yml          0;35
+.tf           0;35
+.tfvars       0;35
+.hcl          0;35
+.k8s.yaml     0;35
+.conf         0;35
+.cfg          0;35
+.config       0;35
 
-# env files: bold+archive colour as a "caution" signal
-.env        01;31
-.env.local  01;31
+# ── Example / template env files (italic darkgray) ────────────
+.example      03;90
+.env.example  03;90
+
+# ── Tool & project config (bold darkgray) ─────────────────────
+.toml         01;90
+.ini          01;90
+.properties   01;90
+.editorconfig 01;90
+
+# env files & Terraform state: bold+red as a "caution" signal
+.env            01;31
+.env.local      01;31
+.env.dev        01;31
+.env.staging    01;31
+.env.prod       01;31
+.env.test       01;31
+.tfstate        01;31
+.tfstate.backup 01;31
 
 # ── Images ────────────────────────────────────────────────────
 .bmp   01;35
@@ -308,12 +337,28 @@ EXEC   01;32
 .whl   0;31
 .snap  0;31
 
-# ── Unimportant ───────────────────────────────────────────────
+# ── Unimportant & VCS dotfiles ────────────────────────────────
 .bash_history                 03;90
 .dircolors                    03;90
 .minttyrc                     03;90
 .bashrc                       03;90
 .gitconfig                    03;90
+.gitignore                    03;90
+.gitattributes                03;90
+.gitmodules                   03;90
+.dockerignore                 03;90
+.npmrc                        03;90
+.yarnrc                       03;90
+.nvmrc                        03;90
+.python-version               03;90
+.node-version                 03;90
+.tool-versions                03;90
+.browserslistrc               03;90
+.envrc                        03;90
+.flake8                       03;90
+.pylintrc                     03;90
+.prettierrc                   03;90
+.eslintrc                     03;90
 .sudo_as_admin_successful     03;90
 .profile                      03;90
 .bash_logout                  03;90
@@ -328,6 +373,13 @@ EXEC   01;32
 *#     0;90
 *~     0;90
 .log   0;90
+.lock  0;90
+*package-lock.json 0;90
+*pnpm-lock.yaml    0;90
+*Cargo.lock        0;90
+*poetry.lock       0;90
+*yarn.lock         0;90
+*bun.lockb         0;90
 *,v    01;90
 .BAK   01;90
 .DIST  01;90
@@ -343,32 +395,32 @@ EXEC   01;32
 .swp   01;90
 
 # ── Data ─────────────────────────────────────────────────────
-.csv      0;00
-.tsv      0;00
-.jsonl    0;00
-.ndjson   0;00
-.sql      0;00
-.parquet  0;00
-.avro     0;00
-.pkl      0;00
-.pickle   0;00
-.npy      0;00
-.npz      0;00
-.h5       0;00
-.hdf5     0;00
-.feather  0;00
+.csv      0;93
+.tsv      0;93
+.jsonl    0;93
+.ndjson   0;93
+.sql      0;93
+.parquet  0;93
+.avro     0;93
+.pkl      0;93
+.pickle   0;93
+.npy      0;93
+.npz      0;93
+.h5       0;93
+.hdf5     0;93
+.feather  0;93
 .db       0;33
 .sqlite   0;33
 .sqlite3  0;33
 
 # ── Templates ─────────────────────────────────────────────────
-.j2        0;00
-.jinja     0;00
-.jinja2    0;00
-.tmpl      0;00
-.tpl       0;00
-.mustache  0;00
-.hbs       0;00
+.j2        0;93
+.jinja     0;93
+.jinja2    0;93
+.tmpl      0;93
+.tpl       0;93
+.mustache  0;93
+.hbs       0;93
 
 # ── Certificates & keys  (bold: treat as sensitive) ──────────
 .pem   01;31
@@ -380,7 +432,7 @@ EXEC   01;32
 .pfx   01;31
 .der   01;31
 .csr   01;31
-.pub   0;00
+.pub   0;96
 
 # ── Build artifacts  (dimmed: generated files) ───────────────
 .o     0;90
@@ -394,11 +446,16 @@ EXEC   01;32
 .pyo   0;90
 .pyd   0;90
 .cache 0;90
+.map   0;90
+.tmp   0;90
+.temp  0;90
+.wasm  0;90
 
 # ── Named build & infra files ─────────────────────────────────
-*Makefile     0;00
-*makefile     0;00
-*CMakeLists.txt 0;00
-*Dockerfile   0;00
-*Vagrantfile  0;00
-*Jenkinsfile  0;00
+*Makefile       0;92
+*makefile       0;92
+*GNUmakefile    0;92
+*CMakeLists.txt 0;92
+*Dockerfile     0;92
+*Vagrantfile    0;92
+*Jenkinsfile    0;92

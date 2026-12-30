@@ -116,19 +116,34 @@ rules = [
     # Executables
     { is = "exec", url = "*", fg = "green", bold = true },
     { url = "*.{cmd,exe,com,bat,app}", fg = "green" },
-    # Sensitive env, certificates & keys
-    { url = "{.env,.env.local}", fg = "red", bold = true },
+    # Lockfiles (before *.yaml / *.json rules)
+    { url = "{package-lock.json,pnpm-lock.yaml,Cargo.lock,poetry.lock,yarn.lock,bun.lockb}", fg = "darkgray" },
+    { url = "*.lock", fg = "darkgray" },
+    # Example env files (before .env secret rule)
+    { url = "{.env.example,*.example}", fg = "darkgray", italic = true },
+    # Sensitive env, TF state, certificates & keys
+    { url = "{.env,.env.local,.env.dev,.env.staging,.env.prod,.env.test}", fg = "red", bold = true },
+    { url = "*.{tfstate,tfstate.backup}", fg = "red", bold = true },
     { url = "*.{pem,crt,key,cert,ca,p12,pfx,der,csr}", fg = "red", bold = true },
-    # Unimportant dotfiles & build artifacts
-    { url = "{.bash_history,.dircolors,.minttyrc,.bashrc,.gitconfig,.sudo_as_admin_successful,.profile,.bash_logout,.bash_profile,.inputrc,.wget-hsts,.lesshst,.python_history,.Xauthority,.selected_editor,.netrc}", fg = "darkgray", italic = true },
-    { url = "*.{log,bak,BAK,dist,DIST,off,OFF,old,OLD,orig,ORIG,swo,swp,o,obj,a,so,dylib,dll,class,pyc,pyo,pyd,cache}", fg = "darkgray" },
+    # Unimportant & VCS/version dotfiles + build artifacts
+    { url = "{.bash_history,.dircolors,.minttyrc,.bashrc,.gitconfig,.gitignore,.gitattributes,.gitmodules,.dockerignore,.npmrc,.yarnrc,.nvmrc,.python-version,.node-version,.tool-versions,.browserslistrc,.envrc,.flake8,.pylintrc,.prettierrc,.eslintrc,.sudo_as_admin_successful,.profile,.bash_logout,.bash_profile,.inputrc,.wget-hsts,.lesshst,.python_history,.Xauthority,.selected_editor,.netrc}", fg = "darkgray", italic = true },
+    { url = "*.{log,bak,BAK,dist,DIST,off,OFF,old,OLD,orig,ORIG,swo,swp,tmp,temp,map,wasm,o,obj,a,so,dylib,dll,class,pyc,pyo,pyd,cache}", fg = "darkgray" },
     { url = "{*~,*#}", fg = "darkgray" },
     { url = "*,v", fg = "darkgray" },
+    # Named build & infra files (before *.txt so CMakeLists.txt matches here)
+    { url = "{*Makefile,*makefile,*GNUmakefile,*CMakeLists.txt,*Dockerfile,Dockerfile.*,*Vagrantfile,*Jenkinsfile}", fg = "lightgreen" },
     # Source code
-    { url = "*.{C,c,cc,csh,css,cxx,el,h,hs,htm,html,java,js,man,objc,php,pl,pm,pod,py,rb,rdf,sh,shtml,tex,vim,xml,zsh,json,ts,tsx,lua,go,rs,kt,kts,swift,dart,ex,exs,clj,cljs,r,R,jl,zig,nim,cr,scala,sc,groovy,ml,mli,fs,fsx,cs,d,v,ipynb,db,sqlite,sqlite3}", fg = "yellow" },
-    # Text, config, data, templates & named infra files
-    { url = "*.{txt,org,md,mkd,yaml,yml,toml,tf,tfvars,ini,conf,cfg,config,properties,editorconfig,gitignore,gitattributes,gitmodules,dockerignore,npmrc,yarnrc,csv,tsv,jsonl,ndjson,sql,parquet,avro,pkl,pickle,npy,npz,h5,hdf5,feather,j2,jinja,jinja2,tmpl,tpl,mustache,hbs,pub}", fg = "reset" },
-    { url = "{.editorconfig,.gitignore,.gitattributes,.gitmodules,.dockerignore,.npmrc,.yarnrc,*Makefile,*makefile,*CMakeLists.txt,*Dockerfile,*Vagrantfile,*Jenkinsfile}", fg = "reset" },
+    { url = "*.{C,c,cc,csh,css,cxx,el,h,hs,htm,html,java,js,jsx,mjs,cjs,mts,cts,vue,svelte,astro,scss,sass,less,graphql,gql,proto,prisma,man,objc,php,pl,pm,pod,py,rb,rdf,sh,shtml,tex,vim,xml,zsh,json,ts,tsx,lua,go,rs,kt,kts,swift,dart,ex,exs,clj,cljs,r,R,jl,zig,nim,cr,scala,sc,groovy,ml,mli,fs,fsx,cs,d,v,ipynb,db,sqlite,sqlite3}", fg = "yellow" },
+    # Config & IaC
+    { url = "*.{yaml,yml,tf,tfvars,hcl,conf,cfg,config}", fg = "magenta" },
+    # Tool & project config
+    { url = "*.{toml,ini,properties,editorconfig}", fg = "darkgray", bold = true },
+    { url = ".editorconfig", fg = "darkgray", bold = true },
+    # Markdown & prose
+    { url = "*.{txt,org,md,mkd,mdx,rst,pub}", fg = "lightcyan" },
+    { url = "{*LICENSE,*CHANGELOG,*CHANGELOG.md}", fg = "lightcyan" },
+    # Data & templates
+    { url = "*.{csv,tsv,jsonl,ndjson,sql,parquet,avro,pkl,pickle,npy,npz,h5,hdf5,feather,j2,jinja,jinja2,tmpl,tpl,mustache,hbs}", fg = "lightyellow" },
     # Documents
     { url = "*.{doc,docx,rtf,dot,dotx,xls,xlsx,ppt,pptx,fla,psd,pdf,epub,djvu,mobi,odt,ods,odp,cbz,cbr}", fg = "cyan" },
     { mime = "application/{pdf,doc,rtf,vnd.oasis.opendocument.*}", fg = "cyan" },
